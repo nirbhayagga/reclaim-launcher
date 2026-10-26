@@ -39,6 +39,9 @@ class ReclaimCard extends StatefulWidget {
   final bool handleUpNavigationToSettings;
   final FocusNode? focusNode;
 
+  /// Drawn faded: an HDMI port with nothing plugged in. Still focusable and pressable.
+  final bool dimmed;
+
   const ReclaimCard({
     super.key,
     required this.icon,
@@ -48,6 +51,7 @@ class ReclaimCard extends StatefulWidget {
     this.onMenu,
     this.handleUpNavigationToSettings = false,
     this.focusNode,
+    this.dimmed = false,
   });
 
   @override
@@ -119,40 +123,43 @@ class _ReclaimCardState extends State<ReclaimCard> {
           scale: highlighted ? 1.1 : 1.0,
           duration: const Duration(milliseconds: 150),
           curve: Curves.easeOut,
-          child: Container(
-            width: ReclaimCard.width,
-            height: ReclaimCard.height,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              color: highlighted ? const Color(0xEE1E1F22) : const Color(0xCC111214),
-              border: Border.all(
-                color: highlighted ? accent : Colors.white.withOpacity(0.08),
-                width: highlighted ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(widget.icon, size: hasSubtitle ? 20 : 24, color: highlighted ? Colors.white : Colors.white70),
-                SizedBox(height: hasSubtitle ? 3 : 6),
-                Text(
-                  widget.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
+          child: Opacity(
+            opacity: widget.dimmed && !highlighted ? 0.45 : 1.0,
+            child: Container(
+              width: ReclaimCard.width,
+              height: ReclaimCard.height,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                color: highlighted ? const Color(0xEE1E1F22) : const Color(0xCC111214),
+                border: Border.all(
+                  color: highlighted ? accent : Colors.white.withOpacity(0.08),
+                  width: highlighted ? 2 : 1,
                 ),
-                if (hasSubtitle)
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(widget.icon, size: hasSubtitle ? 20 : 24, color: highlighted ? Colors.white : Colors.white70),
+                  SizedBox(height: hasSubtitle ? 3 : 6),
                   Text(
-                    widget.subtitle!,
+                    widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.white54),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
-              ],
+                  if (hasSubtitle)
+                    Text(
+                      widget.subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.white54),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

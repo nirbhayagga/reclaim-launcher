@@ -19,16 +19,24 @@ const _hdmi10 = 'com.example.tv/.HdmiService/HW10';
 final _platformInputs = [
   {'id': _hdmi10, 'type': 1007, 'label': 'HDMI 10', 'customLabel': '', 'parentId': '', 'hidden': false},
   {'id': _hdmi2, 'type': 1007, 'label': 'HDMI 2', 'customLabel': 'Console', 'parentId': '', 'hidden': false},
-  {'id': _hdmi1, 'type': 1007, 'label': 'HDMI 1', 'customLabel': '', 'parentId': '', 'hidden': false},
+  {'id': _hdmi1, 'type': 1007, 'label': 'HDMI 1', 'customLabel': '', 'parentId': '', 'hidden': false, 'state': 'standby'},
   {'id': 'cec/HDMI1/4', 'type': 1007, 'label': 'Blu-ray', 'customLabel': '', 'parentId': _hdmi1, 'hidden': false},
   {'id': 'composite', 'type': 1001, 'label': 'AV', 'customLabel': '', 'parentId': '', 'hidden': true},
 ];
 
+const _hdmi3 = 'com.example.tv/.HdmiService/HW3';
+final _hdmi3Map = {'id': _hdmi3, 'type': 1007, 'label': 'HDMI 3', 'customLabel': '', 'parentId': '', 'hidden': false, 'state': 'disconnected'};
+
 class _FakeChannel extends ReclaimChannel {
   final List<(String, String?, String?)> switched = [];
+  List<Map<String, dynamic>> inputs = _platformInputs;
+  int reads = 0;
 
   @override
-  Future<List<Map<String, dynamic>>> getInputs() async => _platformInputs;
+  Future<List<Map<String, dynamic>>> getInputs() async {
+    reads++;
+    return inputs;
+  }
 
   @override
   Future<String?> switchInput(String id, {String? method, String? name}) async {
@@ -63,6 +71,49 @@ void main() {
   test('inputEntries leaves out inputs hidden here or in the TV settings', () {
     final entries = inputEntries(inputs, hidden: {_hdmi2});
     expect(entries.map((e) => e.input.id), [_hdmi1, _hdmi10]);
+  });
+
+  test('cards show the port state: standby in the subtitle, disconnected dimmed', () {
+    final entries = inputEntries([...inputs, TvInput.fromMap(_hdmi3Map)]);
+    final byId = {for (final e in entries) e.input.id: e};
+    expect(byId[_hdmi1]!.subtitle, 'Blu-ray · Standby');
+    expect(byId[_hdmi1]!.dimmed, isFalse);
+    expect(byId[_hdmi3]!.subtitle, '');
+    expect(byId[_hdmi3]!.dimmed, isTrue);
+    expect(byId[_hdmi2]!.subtitle, '');
+    expect(byId[_hdmi2]!.dimmed, isFalse);
+  });
+
+  test('ReclaimInputsService reloads when the platform reports a change, and once per burst', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final channel = _FakeChannel();
+    final service = ReclaimInputsService(channel: channel);
+    await Future<void>.delayed(Duration.zero);
+    expect(service.inputs.length, 5);
+    expect(channel.reads, 1);
+
+    channel.inputs = [..._platformInputs, _hdmi3Map];
+    const codec = StandardMethodCodec();
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+        'dev.nirb.reclaim/method', codec.encodeMethodCall(const MethodCall('inputsChanged')), (_) {});
+    await Future<void>.delayed(Duration.zero);
+    expect(service.inputs.map((i) => i.id), contains(_hdmi3));
+    expect(channel.reads, 2);
+
+    // Two refreshes at once read once.
+    await Future.wait([service.refresh(), service.refresh()]);
+    expect(channel.reads, 3);
+    service.dispose();
+  });
+
+  test('a repeat press right after a switch does not switch again', () async {
+    final channel = _FakeChannel();
+    final service = ReclaimInputsService(channel: channel, listen: false);
+    final input = TvInput.fromMap(_platformInputs[2]);
+    expect(await service.switchTo(input, name: 'TV box'), 'amazon_player');
+    expect(await service.switchTo(input, name: 'TV box'), 'pending');
+    expect(await service.switchTo(TvInput.fromMap(_platformInputs[1])), 'amazon_player');
+    expect(channel.switched.length, 2);
   });
 
   group('switching strategies', () {
@@ -170,7 +221,7 @@ void main() {
     expect(find.byKey(const Key('reclaim_inputs_row')), findsOneWidget);
     expect(find.byType(ReclaimCard), findsNWidgets(3));
     expect(find.text('Cable box'), findsOneWidget);
-    expect(find.text('Blu-ray'), findsOneWidget);
+    expect(find.text('Blu-ray · Standby'), findsOneWidget);
 
     await tester.tap(find.text('Console'));
     await tester.pump();

@@ -86,7 +86,7 @@ class ReclaimChannel {
   Future<bool> openSettingsShortcut(String key) async =>
       await _invoke<bool>('openSettingsShortcut', key) ?? false;
 
-  /// Passthrough (HDMI etc.) inputs: `[{id, type, label, customLabel, parentId, hidden}]`.
+  /// Passthrough (HDMI etc.) inputs: `[{id, type, label, customLabel, parentId, hidden, state}]`.
   Future<List<Map<String, dynamic>>> getInputs() async {
     final list = await _invoke<List<dynamic>>('getInputs');
     return [for (final item in list ?? const []) (item as Map).cast<String, dynamic>()];
@@ -101,18 +101,34 @@ class ReclaimChannel {
     return result?['ok'] == true ? result!['strategy'] as String? : null;
   }
 
-  /// Called when the launcher activity receives a new MAIN intent: the Home button (or Fire OS
-  /// HomeRedirect) while it is running. [alreadyHome] is true when the launcher had window focus,
-  /// i.e. Home was pressed on the home screen itself rather than in another app.
-  static void setHomePressedHandler(void Function(bool alreadyHome)? handler) {
-    _channel.setMethodCallHandler(handler == null
+  // --- Calls from the platform side ----------------------------------------------------------
+
+  /// Handlers by method name for calls the platform side makes (see ReclaimPlugin.java). One
+  /// channel has one handler, so they are dispatched from here.
+  static final Map<String, void Function(Map<dynamic, dynamic> args)> _handlers = {};
+
+  static void _setHandler(String method, void Function(Map<dynamic, dynamic> args)? handler) {
+    if (handler == null) {
+      _handlers.remove(method);
+    } else {
+      _handlers[method] = handler;
+    }
+    _channel.setMethodCallHandler(_handlers.isEmpty
         ? null
         : (call) async {
-            if (call.method == 'homePressed') {
-              final args = call.arguments is Map ? call.arguments as Map : const {};
-              handler(args['alreadyHome'] == true);
-            }
+            final args = call.arguments is Map ? call.arguments as Map : const <dynamic, dynamic>{};
+            _handlers[call.method]?.call(args);
             return null;
           });
   }
+
+  /// Called when the launcher activity receives a new MAIN intent: the Home button (or Fire OS
+  /// HomeRedirect) while it is running. [alreadyHome] is true when the launcher had window focus,
+  /// i.e. Home was pressed on the home screen itself rather than in another app.
+  static void setHomePressedHandler(void Function(bool alreadyHome)? handler) =>
+      _setHandler('homePressed', handler == null ? null : (args) => handler(args['alreadyHome'] == true));
+
+  /// Called when TvInputManager reports an input added, removed, changed, or plugged in or out.
+  static void setInputsChangedHandler(void Function()? handler) =>
+      _setHandler('inputsChanged', handler == null ? null : (_) => handler());
 }

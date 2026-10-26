@@ -74,7 +74,10 @@ public final class ReclaimInputs {
 
     private ReclaimInputs() {}
 
-    /** Passthrough inputs: [{id, type, label, customLabel, parentId, hidden}]. */
+    /** TvInputManager.INPUT_STATE_* as the Dart side names them (index = state). */
+    static final String[] STATES = {"connected", "standby", "disconnected"};
+
+    /** Passthrough inputs: [{id, type, label, customLabel, parentId, hidden, state}]. */
     static List<Map<String, Object>> list(Context context) {
         List<Map<String, Object>> result = new ArrayList<>();
         try {
@@ -97,6 +100,7 @@ public final class ReclaimInputs {
                 map.put("customLabel", customLabel);
                 map.put("hidden", hidden);
                 map.put("parentId", input.getParentId() != null ? input.getParentId() : "");
+                map.put("state", stateOf(manager, input.getId()));
                 result.add(map);
             }
         } catch (RuntimeException e) {
@@ -104,6 +108,16 @@ public final class ReclaimInputs {
             Log.w(TAG, "listing inputs failed: " + e);
         }
         return result;
+    }
+
+    /** "connected", "standby" or "disconnected"; "" when the TV won't say. */
+    static String stateOf(TvInputManager manager, String inputId) {
+        try {
+            int state = manager.getInputState(inputId);
+            return state >= 0 && state < STATES.length ? STATES[state] : "";
+        } catch (RuntimeException e) {
+            return "";
+        }
     }
 
     /** Switches with the method saved in settings; used by upstream's inputs panel too. */
@@ -119,6 +133,11 @@ public final class ReclaimInputs {
     static Map<String, Object> switchTo(Context context, String inputId, String method, String name) {
         if (method == null || method.isEmpty()) {
             method = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(METHOD_PREF, AUTO);
+        }
+        if (!isKnown(method)) {
+            // A stale or mistyped preference (provision.json) must not leave the inputs dead.
+            Log.w(TAG, "unknown switching method " + method + ", using auto");
+            method = AUTO;
         }
         String[] chain = chainFor(method);
         Map<String, Object> result = new HashMap<>();
@@ -153,6 +172,14 @@ public final class ReclaimInputs {
         return AUTO.equals(method) ? AUTO_CHAIN : new String[] {method};
     }
 
+    static boolean isKnown(String method) {
+        if (AUTO.equals(method)) return true;
+        for (String s : STRATEGIES) {
+            if (s.equals(method)) return true;
+        }
+        return false;
+    }
+
     static Intent intentFor(Context context, String strategy, String inputId, String name) {
         Uri passthrough = TvContract.buildChannelUriForPassthroughInput(inputId);
         String id = Uri.encode(inputId);
@@ -168,7 +195,10 @@ public final class ReclaimInputs {
             case "passthrough":
                 return new Intent(Intent.ACTION_VIEW, passthrough);
             case "tvview":
+                // singleTop (with the manifest): a second press reuses the player instead of
+                // stacking another one on top.
                 return new Intent(context, ReclaimInputActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
                         .putExtra(ReclaimInputActivity.EXTRA_INPUT_ID, inputId)
                         .putExtra(ReclaimInputActivity.EXTRA_NAME, name);
             default:

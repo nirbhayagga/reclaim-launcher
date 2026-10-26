@@ -20,6 +20,7 @@ import 'package:flauncher/providers/launcher_state.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'inputs.dart';
 import 'reclaim_channel.dart';
 
 /// Wraps the home screen body and handles the Home button while the launcher is running.
@@ -36,7 +37,7 @@ class ReclaimHomeShell extends StatefulWidget {
   State<ReclaimHomeShell> createState() => _ReclaimHomeShellState();
 }
 
-class _ReclaimHomeShellState extends State<ReclaimHomeShell> {
+class _ReclaimHomeShellState extends State<ReclaimHomeShell> with WidgetsBindingObserver {
   /// The mounted shell. The Back-button clock view unmounts the home body, so the Home handler
   /// itself lives outside the widget.
   static _ReclaimHomeShellState? _current;
@@ -48,13 +49,24 @@ class _ReclaimHomeShellState extends State<ReclaimHomeShell> {
     super.initState();
     _current = this;
     ReclaimChannel.setHomePressedHandler(onHomePressed);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (identical(_current, this)) _current = null;
     _scope.dispose();
     super.dispose();
+  }
+
+  /// Back in front (from an app, an input, standby): the inputs may have changed meanwhile, and
+  /// not every TV reports that, so ask again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      Provider.of<ReclaimInputsService?>(context, listen: false)?.refresh();
+    }
   }
 
   Future<void> _resetToStart() async {

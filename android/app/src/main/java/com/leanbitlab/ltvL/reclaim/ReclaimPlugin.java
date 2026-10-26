@@ -22,10 +22,17 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.tv.TvInputManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.embedding.engine.plugins.activity.ActivityAware;
@@ -44,10 +51,20 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
     static final String CHANNEL = "dev.nirb.reclaim/method";
     private static final int REQUEST_STORAGE = 0x5EC1;
 
+    static final String TAG = "ReclaimPlugin";
+
     private MethodChannel channel;
     private Context appContext;
     private ActivityPluginBinding activityBinding;
     private MethodChannel.Result pendingStorageResult;
+
+    /** PackageManager and TvInputManager queries run here, off the main thread (ANR-safe). */
+    private final ExecutorService background = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private TvInputManager.TvInputCallback inputCallback;
+    private final Runnable notifyInputsChanged = () -> {
+        if (channel != null) channel.invokeMethod("inputsChanged", null);
+    };
 
     /** True on Amazon devices (Fire TV Edition TVs and Fire TV sticks). */
     public static boolean isFireOs() {
@@ -59,14 +76,79 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
         appContext = binding.getApplicationContext();
         channel = new MethodChannel(binding.getBinaryMessenger(), CHANNEL);
         channel.setMethodCallHandler(this);
+        watchInputs();
     }
 
     @Override
     public void onDetachedFromEngine(FlutterPluginBinding binding) {
+        unwatchInputs();
         if (channel != null) {
             channel.setMethodCallHandler(null);
             channel = null;
         }
+        background.shutdown();
+    }
+
+    /** Runs {@code work} in the background and answers {@code result} on the main thread. */
+    private <T> void inBackground(MethodChannel.Result result, Callable<T> work) {
+        background.execute(() -> {
+            try {
+                T value = work.call();
+                main.post(() -> result.success(value));
+            } catch (Exception e) {
+                main.post(() -> result.error("RECLAIM_ERROR", e.toString(), null));
+            }
+        });
+    }
+
+    // --- Inputs --------------------------------------------------------------------------------
+
+    /**
+     * Tells the Dart side when an input appears, goes away, changes or is plugged in or out
+     * (HDMI-CEC devices switched on later, HDMI services that are late at boot). Several events in
+     * a row are reported once.
+     */
+    private void watchInputs() {
+        try {
+            TvInputManager manager = (TvInputManager) appContext.getSystemService(Context.TV_INPUT_SERVICE);
+            if (manager == null) return;
+            inputCallback = new TvInputManager.TvInputCallback() {
+                @Override
+                public void onInputAdded(String inputId) { inputsChanged("added " + inputId); }
+
+                @Override
+                public void onInputRemoved(String inputId) { inputsChanged("removed " + inputId); }
+
+                @Override
+                public void onInputUpdated(String inputId) { inputsChanged("updated " + inputId); }
+
+                @Override
+                public void onInputStateChanged(String inputId, int state) {
+                    inputsChanged(inputId + " state " + state);
+                }
+            };
+            manager.registerCallback(inputCallback, main);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "can't watch inputs: " + e);
+            inputCallback = null;
+        }
+    }
+
+    private void unwatchInputs() {
+        if (inputCallback == null) return;
+        try {
+            TvInputManager manager = (TvInputManager) appContext.getSystemService(Context.TV_INPUT_SERVICE);
+            if (manager != null) manager.unregisterCallback(inputCallback);
+        } catch (RuntimeException ignored) {
+        }
+        inputCallback = null;
+        main.removeCallbacks(notifyInputsChanged);
+    }
+
+    private void inputsChanged(String what) {
+        Log.i(ReclaimInputs.TAG, "input " + what);
+        main.removeCallbacks(notifyInputsChanged);
+        main.postDelayed(notifyInputsChanged, 500);
     }
 
     @Override
@@ -116,9 +198,9 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
                 case "getDeviceInfo" -> result.success(deviceInfo());
                 case "hasStoragePermission" -> result.success(hasStoragePermission());
                 case "requestStoragePermission" -> requestStoragePermission(result);
-                case "getSettingsShortcuts" -> result.success(ReclaimShortcuts.available(context()));
+                case "getSettingsShortcuts" -> inBackground(result, () -> ReclaimShortcuts.available(appContext));
                 case "openSettingsShortcut" -> result.success(ReclaimShortcuts.open(context(), call.arguments()));
-                case "getInputs" -> result.success(ReclaimInputs.list(context()));
+                case "getInputs" -> inBackground(result, () -> ReclaimInputs.list(appContext));
                 case "switchInput" -> result.success(
                         ReclaimInputs.switchTo(context(), call.argument("id"), call.argument("method"),
                                 call.argument("name")));

@@ -20,6 +20,7 @@ package com.leanbitlab.ltvL.reclaim;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
@@ -48,7 +49,9 @@ import android.widget.TextView;
  *
  * Back closes it and returns to the launcher. Other keys go to the input, which may pass them on to
  * an HDMI-CEC device. While the input reports no video, a short message replaces the black screen.
- * The screen stays on while it's showing. Events are logged with tag ReclaimInputs.
+ * The screen stays on while video is showing, so the screensaver and sleep timer still work when a
+ * port has nothing on it. It is singleTop: a second press of an input card re-tunes this instance
+ * instead of stacking another player. Events are logged with tag ReclaimInputs.
  */
 public final class ReclaimInputActivity extends Activity {
     static final String EXTRA_INPUT_ID = "dev.nirb.reclaim.extra.INPUT_ID";
@@ -79,8 +82,6 @@ public final class ReclaimInputActivity extends Activity {
         }
         name = getIntent().getStringExtra(EXTRA_NAME);
         if (name == null || name.trim().isEmpty()) name = systemName(this, inputId);
-
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -113,6 +114,25 @@ public final class ReclaimInputActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        tune();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String newId = intent.getStringExtra(EXTRA_INPUT_ID);
+        if (newId == null || newId.isEmpty()) return;
+        String newName = intent.getStringExtra(EXTRA_NAME);
+        boolean changed = !newId.equals(inputId);
+        inputId = newId;
+        name = newName == null || newName.trim().isEmpty() ? systemName(this, inputId) : newName;
+        Log.i(ReclaimInputs.TAG, "tvview asked again for " + inputId + (changed ? "" : " (already showing it)"));
+        // onStart doesn't run again while the activity is in front, so re-tune here.
+        if (changed && tvView != null) tune();
+    }
+
+    private void tune() {
         if (tvView == null) return;
         showMessage(null);
         try {
@@ -128,7 +148,17 @@ public final class ReclaimInputActivity extends Activity {
     protected void onStop() {
         // Releases the input session; onStart tunes again if the player comes back.
         if (tvView != null) tvView.reset();
+        keepScreenOn(false);
         super.onStop();
+    }
+
+    /** Keeps the screen awake only while the input shows a picture. */
+    void keepScreenOn(boolean on) {
+        if (on) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
     }
 
     @Override
@@ -158,6 +188,11 @@ public final class ReclaimInputActivity extends Activity {
             messageText.setText(message);
             messageBox.setVisibility(View.VISIBLE);
         }
+    }
+
+    /** Whether a video-unavailable reason is a pause in a working connection rather than nothing. */
+    static boolean isTransient(int reason) {
+        return reason == REASON_TUNING || reason == REASON_BUFFERING;
     }
 
     /** The message for a video-unavailable reason, or null for the transient ones. */
@@ -219,24 +254,29 @@ public final class ReclaimInputActivity extends Activity {
         public void onConnectionFailed(String inputId) {
             Log.w(ReclaimInputs.TAG, "tvview connection to " + inputId + " failed");
             activity.showMessage(activity.name + " is not available");
+            activity.keepScreenOn(false);
         }
 
         @Override
         public void onDisconnected(String inputId) {
             Log.w(ReclaimInputs.TAG, "tvview disconnected from " + inputId);
             activity.showMessage(activity.name + " is not available");
+            activity.keepScreenOn(false);
         }
 
         @Override
         public void onVideoAvailable(String inputId) {
             Log.i(ReclaimInputs.TAG, "tvview showing " + inputId);
             activity.showMessage(null);
+            activity.keepScreenOn(true);
         }
 
         @Override
         public void onVideoUnavailable(String inputId, int reason) {
             Log.i(ReclaimInputs.TAG, "tvview has no video from " + inputId + " (reason " + reason + ")");
             activity.showMessage(unavailableMessage(reason, activity.name));
+            // No signal: let the screensaver and sleep timer run, as on an empty port in the TV's own UI.
+            if (!isTransient(reason)) activity.keepScreenOn(false);
         }
     }
 }

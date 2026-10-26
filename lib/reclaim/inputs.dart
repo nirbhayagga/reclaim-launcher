@@ -43,6 +43,10 @@ class TvInput {
   /// Hidden in the TV's own input settings.
   final bool systemHidden;
 
+  /// `connected`, `standby` (a CEC device switched off), `disconnected` (nothing plugged in) or
+  /// `` when the TV doesn't say.
+  final String state;
+
   const TvInput({
     required this.id,
     this.type = typeHdmi,
@@ -50,6 +54,7 @@ class TvInput {
     this.customLabel = '',
     this.parentId = '',
     this.systemHidden = false,
+    this.state = '',
   });
 
   factory TvInput.fromMap(Map<String, dynamic> map) => TvInput(
@@ -59,9 +64,12 @@ class TvInput {
         customLabel: map['customLabel'] as String? ?? '',
         parentId: map['parentId'] as String? ?? '',
         systemHidden: map['hidden'] == true,
+        state: map['state'] as String? ?? '',
       );
 
   bool get isPort => parentId.isEmpty;
+  bool get isDisconnected => state == 'disconnected';
+  bool get isStandby => state == 'standby';
 
   IconData get icon => switch (type) {
         typeHdmi => Icons.settings_input_hdmi,
@@ -78,6 +86,12 @@ class InputEntry {
   final String device;
 
   const InputEntry(this.input, this.name, {this.device = ''});
+
+  /// The card's second line: the CEC device, and "Standby" when the port says so.
+  String get subtitle => [if (device.isNotEmpty) device, if (input.isStandby) 'Standby'].join(' · ');
+
+  /// Nothing is plugged into the port, so the card is dimmed (it still works: the TV may be wrong).
+  bool get dimmed => input.isDisconnected;
 }
 
 /// Builds the inputs row: ports only (CEC devices become the subtitle of their port), without the
@@ -118,20 +132,38 @@ int naturalCompare(String a, String b) {
   return pa.length.compareTo(pb.length);
 }
 
-/// The TV's passthrough inputs, loaded from the platform.
+/// The TV's passthrough inputs, loaded from the platform and reloaded when it reports a change
+/// (and, from [ReclaimHomeShell], whenever the launcher comes back to the front).
 class ReclaimInputsService extends ChangeNotifier {
+  /// A second OK within this long after a switch is the same press (bounced remote, impatient
+  /// user), not a request for a second player.
+  static const Duration switchDebounce = Duration(milliseconds: 1500);
+
   final ReclaimChannel _channel;
   List<TvInput> _inputs = const [];
   bool _loaded = false;
+  Future<void>? _refreshing;
+  DateTime? _lastSwitch;
+  String? _lastSwitchId;
 
-  ReclaimInputsService({ReclaimChannel? channel}) : _channel = channel ?? ReclaimChannel.instance {
+  ReclaimInputsService({ReclaimChannel? channel, bool listen = true}) : _channel = channel ?? ReclaimChannel.instance {
+    if (listen) ReclaimChannel.setInputsChangedHandler(refresh);
     refresh();
+  }
+
+  @override
+  void dispose() {
+    ReclaimChannel.setInputsChangedHandler(null);
+    super.dispose();
   }
 
   List<TvInput> get inputs => _inputs;
   bool get loaded => _loaded;
 
-  Future<void> refresh() async {
+  /// Reloads the list. Calls while one is running share it.
+  Future<void> refresh() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
+
+  Future<void> _refresh() async {
     final list = await _channel.getInputs();
     _inputs = [
       for (final map in list)
@@ -142,8 +174,16 @@ class ReclaimInputsService extends ChangeNotifier {
   }
 
   /// Switches to [input]. [name] is what the launcher calls it, shown by the built-in player.
-  /// Returns the strategy that worked, or null.
+  /// Returns the strategy that worked, or null; a repeat press right after a switch to the same
+  /// input returns 'pending' without switching again.
   Future<String?> switchTo(TvInput input, {String? method, String? name}) async {
+    final now = DateTime.now();
+    if (_lastSwitchId == input.id && _lastSwitch != null && now.difference(_lastSwitch!) < switchDebounce) {
+      debugPrint('Reclaim: input ${input.id} already being switched to');
+      return 'pending';
+    }
+    _lastSwitch = now;
+    _lastSwitchId = input.id;
     final strategy = await _channel.switchInput(input.id, method: method, name: name);
     debugPrint('Reclaim: input ${input.id} via ${strategy ?? 'nothing'}');
     return strategy;
