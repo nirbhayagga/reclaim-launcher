@@ -123,5 +123,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          body: |
+            Fire TV Edition TVs and most Fire TV sticks: install `ReclaimLauncher-armeabi-v7a-release.apk` (their Fire OS is 32-bit even on 64-bit chips). `arm64-v8a` is for 64-bit Android TV devices; `adb shell getprop ro.product.cpu.abi` tells which.
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}

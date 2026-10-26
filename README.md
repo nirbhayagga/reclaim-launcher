@@ -70,10 +70,11 @@ Fire TV Edition TVs have 1.5 GB of RAM shared with the TV itself, and Fire OS ki
 - The wallpaper is decoded at the screen's size, at most 1920 pixels wide, just large enough to cover the screen. A 4000x3000 photo takes 10.5 MiB instead of 46 MiB.
 - After a minute in the background the wallpaper is dropped from memory and decoded again on return. Quick trips to an app keep it.
 - The image cache is 20 MiB / 60 images instead of 35 MiB / 80: the wallpaper (7.9 MiB at 1080p) plus about 13 to 50 app banners. Images on screen are not affected.
+- Install the per-ABI APK, not a universal one. Fire TV Edition TVs and most Fire TV sticks run 32-bit Android even on 64-bit chips, so they want **`ReclaimLauncher-armeabi-v7a-release.apk`**. Check with `adb shell getprop ro.product.cpu.abi`.
 
 ### Builds and signing
 
-GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs on every push and pull request and keeps them as the `reclaim-launcher-apks` artifact. Pushing a `v*` tag also publishes them as a GitHub release.
+GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs (`armeabi-v7a` for Fire TV, `arm64-v8a` for other 64-bit TVs) on every push and pull request and keeps them as the `reclaim-launcher-apks` artifact. Pushing a `v*` tag also publishes them as a GitHub release. No universal APK is built: it would carry both ABIs' native code.
 
 To sign with your own key, add these repository secrets:
 
