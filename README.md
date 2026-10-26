@@ -12,6 +12,9 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 
 - **Built-in file browser.** Fire OS has no app for `ACTION_GET_CONTENT`, so upstream's wallpaper and banner pickers fail there. Both now open a D-pad file browser of `/sdcard` (and USB drives) that starts in `/sdcard/ReclaimLauncher/` when it exists. Back goes up a folder. It asks for storage access the first time; setup scripts can grant it ahead of time with `adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE`. Custom banners are stored downscaled to 640x360.
 - **Home button.** Pressing Home on the home screen closes any open panel, scrolls every row back to the start and focuses the first card. Pressing Home in another app returns to the launcher as you left it.
+- **No launcher nags on Fire OS.** Fire OS can't change the default launcher and never binds third-party accessibility services, so the "set as default launcher" and Home Button Fix settings are hidden there, and Back on the home screen no longer exits (Fire OS reaches the launcher through firetv-reclaim's HomeRedirect).
+- **Amazon system apps hidden.** On Fire OS the stock home screen, setup, tutorial, OTA, support and ad packages are hidden the first time they show up. Unhiding one sticks. Settings, Appstore, Prime Video and other user-facing Amazon apps stay visible. Settings > Fire TV & Reclaim > Hide Amazon system apps hides them all again.
+- **System settings row.** A home row of shortcuts into the system settings (network, display, sound, apps, Bluetooth, developer options, about, ...), on by default on Fire OS. Only shortcuts whose standard `android.settings.*` intent resolves on the device are offered, with the main settings screen as fallback. Settings > Fire TV & Reclaim chooses the shortcuts and the row position and lists every available shortcut. Long-press a card to get there.
 
 ### provision.json
 
@@ -44,6 +47,15 @@ The format is the backup v1 JSON that Settings > System > Backup & Restore expor
   "wallpaper": "wallpaper.jpg"
 }
 ```
+
+The fork's own settings, usable in `settings`:
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `reclaim_shortcuts_row` | bool | true on Fire OS | show the system settings row |
+| `reclaim_shortcuts_row_order` | int | 999 (bottom) | home section index the row goes before |
+| `reclaim_shortcuts_row_items` | string list | settings, network, display, sound, apps, bluetooth, developer, about | shortcuts in the row; also `screensaver`, `date`, `language`, `accessibility`, `storage` |
+| `reclaim_amazon_hidden_seen` | string list | | Amazon packages already hidden once (not hidden again) |
 
 ### Builds and signing
 

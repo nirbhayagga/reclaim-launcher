@@ -26,11 +26,19 @@ import 'package:provider/single_child_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'provision_service.dart';
+import 'reclaim_channel.dart';
+import 'reclaim_settings.dart';
 import 'reclaim_startup.dart';
+import 'settings_shortcuts.dart';
 
 /// The fork's providers, appended to upstream's list in main.dart. They may read upstream
 /// providers, so they must come after them.
 List<SingleChildWidget> reclaimProviders(FLauncherDatabase database, SharedPreferences prefs) => [
+      ChangeNotifierProvider<ReclaimSettings>(
+        create: (context) => ReclaimSettings(prefs,
+            settingsService: context.read<SettingsService>(), isFireOs: ReclaimDevice.isFireOs),
+      ),
+      ChangeNotifierProvider<ReclaimShortcutsService>(create: (_) => ReclaimShortcutsService()),
       Provider<ProvisionService>(
         create: (context) => ProvisionService(database, context.read<BackupService>(), prefs),
       ),
@@ -41,6 +49,8 @@ List<SingleChildWidget> reclaimProviders(FLauncherDatabase database, SharedPrefe
           settingsService: context.read<SettingsService>(),
           wallpaperService: context.read<WallpaperService>(),
           provisionService: context.read<ProvisionService>(),
+          reclaimSettings: context.read<ReclaimSettings>(),
+          isFireOs: ReclaimDevice.isFireOs,
         )..run(),
       ),
     ];

@@ -3,6 +3,8 @@ import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/launcher_state.dart';
 import 'package:flauncher/providers/settings_service.dart';
+import 'package:flauncher/reclaim/reclaim_channel.dart';
+import 'package:flauncher/reclaim/reclaim_settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -71,6 +73,12 @@ class _AccessibilityPageState extends State<AccessibilityPage> with WidgetsBindi
           child: SingleChildScrollView(
             child: Column(
               children: [
+                // Reclaim fork: Fire OS can't change the default launcher and never binds third-party
+                // accessibility services, so skip those settings there and explain HomeRedirect instead.
+                if (ReclaimDevice.isFireOs) ...[
+                  const ReclaimFireOsHomeInfo(),
+                  const SizedBox(height: 16),
+                ] else ...[
                 FocusableSettingsTile(
                   autofocus: true,
                   leading: Icon(
@@ -133,7 +141,9 @@ class _AccessibilityPageState extends State<AccessibilityPage> with WidgetsBindi
                   },
                 ),
                 const SizedBox(height: 8),
+                ],
                 FocusableSettingsTile(
+                  autofocus: ReclaimDevice.isFireOs,
                   leading: Icon(
                     Icons.power_settings_new,
                     color: settingsService.startOnBoot ? Colors.green : Colors.white54,
@@ -151,6 +161,7 @@ class _AccessibilityPageState extends State<AccessibilityPage> with WidgetsBindi
                   onPressed: () => settingsService.setStartOnBoot(!settingsService.startOnBoot),
                 ),
                 const SizedBox(height: 16),
+                if (!ReclaimDevice.isFireOs)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(

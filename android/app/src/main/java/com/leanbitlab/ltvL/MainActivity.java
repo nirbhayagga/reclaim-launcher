@@ -581,6 +581,9 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean isDefaultLauncher() {
+        // Reclaim: Fire OS hard-wires Home to Amazon's launcher; firetv-reclaim's HomeRedirect sends
+        // it here instead, so behave as the home screen (no "set as default" nag, Back stays home).
+        if (com.leanbitlab.ltvL.reclaim.ReclaimPlugin.isFireOs()) return true;
         Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
         ResolveInfo defaultLauncher = getPackageManager().resolveActivity(intent, 0);
 

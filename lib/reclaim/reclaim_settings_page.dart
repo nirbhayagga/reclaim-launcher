@@ -21,12 +21,16 @@ import 'dart:io';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
+import 'package:flauncher/widgets/rounded_switch_list_tile.dart';
 import 'package:flauncher/widgets/settings/focusable_settings_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'amazon_apps.dart';
 import 'provision_service.dart';
 import 'reclaim_channel.dart';
+import 'reclaim_settings.dart';
+import 'settings_shortcuts.dart';
 
 /// Settings > Fire TV & Reclaim: everything the fork adds.
 class ReclaimSettingsPage extends StatefulWidget {
@@ -94,12 +98,146 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
                     await _refreshStorage();
                   },
                 ),
+                ..._homeScreenSection(context, theme, small),
+                ..._systemSettingsSection(context, theme),
+                if (ReclaimDevice.isFireOs) ..._fireOsSection(context, theme, small),
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  List<Widget> _homeScreenSection(BuildContext context, ThemeData theme, TextStyle? small) {
+    final settings = context.watch<ReclaimSettings?>();
+    final shortcuts = context.watch<ReclaimShortcutsService?>();
+    if (settings == null || shortcuts == null) return const [];
+    return [
+      _section(theme, "Home screen"),
+      RoundedSwitchListTile(
+        value: settings.shortcutsRow,
+        onChanged: settings.setShortcutsRow,
+        title: Text("System settings row", style: theme.textTheme.bodyMedium),
+        secondary: const Icon(Icons.settings_suggest_outlined),
+      ),
+      if (settings.shortcutsRow) ...[
+        FocusableSettingsTile(
+          leading: const Icon(Icons.vertical_align_center),
+          title: Text("Row position", style: theme.textTheme.bodyMedium),
+          trailing: Text(rowPositionLabel(settings.shortcutsRowOrder), style: small),
+          onPressed: () => _chooseRowPosition(context, settings.shortcutsRowOrder, settings.setShortcutsRowOrder),
+        ),
+        FocusableSettingsTile(
+          leading: const Icon(Icons.checklist),
+          title: Text("Shortcuts in the row", style: theme.textTheme.bodyMedium),
+          trailing: Text("${shortcuts.pick(settings.shortcutsRowItems).length}", style: small),
+          onPressed: () => _chooseShortcuts(context, settings, shortcuts),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _systemSettingsSection(BuildContext context, ThemeData theme) {
+    final shortcuts = context.watch<ReclaimShortcutsService?>();
+    if (shortcuts == null || shortcuts.available.isEmpty) return const [];
+    return [
+      _section(theme, "System settings"),
+      for (final shortcut in shortcuts.available)
+        FocusableSettingsTile(
+          leading: Icon(shortcut.icon),
+          title: Text(shortcut.label, style: theme.textTheme.bodyMedium),
+          trailing: const Icon(Icons.open_in_new, size: 16),
+          onPressed: () => shortcuts.open(shortcut),
+        ),
+    ];
+  }
+
+  List<Widget> _fireOsSection(BuildContext context, ThemeData theme, TextStyle? small) {
+    final settings = context.watch<ReclaimSettings?>();
+    return [
+      _section(theme, "Fire OS"),
+      if (settings != null)
+        FocusableSettingsTile(
+          leading: const Icon(Icons.visibility_off_outlined),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("Hide Amazon system apps", style: theme.textTheme.bodyMedium),
+              Text("Hides them again, including ones you unhid", style: small),
+            ],
+          ),
+          onPressed: () async {
+            final count = await hideAmazonSystemApps(context.read<AppsService>(), settings, ignoreSeen: true);
+            if (context.mounted) {
+              ScaffoldMessenger.maybeOf(context)
+                  ?.showSnackBar(SnackBar(content: Text("Hid $count Amazon apps")));
+            }
+          },
+        ),
+      const ReclaimFireOsHomeInfo(),
+    ];
+  }
+
+  Future<void> _chooseRowPosition(BuildContext context, int current, Future<void> Function(int) onChosen) async {
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text("Row position"),
+        children: [
+          for (final order in rowPositions)
+            ListTile(
+              autofocus: order == current || (current > 3 && order == ReclaimSettings.bottom),
+              leading: Icon(order == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text(rowPositionLabel(order)),
+              onTap: () => Navigator.of(dialogContext).pop(order),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) await onChosen(chosen);
+  }
+
+  Future<void> _chooseShortcuts(
+      BuildContext context, ReclaimSettings settings, ReclaimShortcutsService shortcuts) async {
+    final selected = settings.shortcutsRowItems.toSet();
+    final result = await showDialog<Set<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text("Shortcuts in the row"),
+          content: SizedBox(
+            width: 320,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final (index, shortcut) in shortcuts.available.indexed)
+                  CheckboxListTile(
+                    autofocus: index == 0,
+                    value: selected.contains(shortcut.key),
+                    secondary: Icon(shortcut.icon),
+                    title: Text(shortcut.label),
+                    onChanged: (value) => setState(() {
+                      value == true ? selected.add(shortcut.key) : selected.remove(shortcut.key);
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text("Cancel")),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(selected), child: const Text("Save")),
+          ],
+        ),
+      ),
+    );
+    if (result != null) {
+      // Keep the platform's order; the row shows them in that order anyway.
+      await settings.setShortcutsRowItems([
+        for (final shortcut in shortcuts.available)
+          if (result.contains(shortcut.key)) shortcut.key
+      ]);
+    }
   }
 
   Widget _section(ThemeData theme, String title) => Padding(
@@ -156,4 +294,33 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
       ),
     );
   }
+}
+
+/// Positions offered for the fork's home rows: section indexes, as in ReclaimHomeRows.
+const List<int> rowPositions = [0, 1, 2, 3, ReclaimSettings.bottom];
+
+String rowPositionLabel(int order) => switch (order) {
+      0 => "Top",
+      1 => "After the 1st row",
+      2 => "After the 2nd row",
+      3 => "After the 3rd row",
+      >= ReclaimSettings.bottom => "Bottom",
+      _ => "After row $order",
+    };
+
+/// Explains why Fire OS has no default-launcher or Home Button Fix settings.
+class ReclaimFireOsHomeInfo extends StatelessWidget {
+  const ReclaimFireOsHomeInfo({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: Text(
+          "Fire OS always sends the Home button to Amazon's home screen and has no setting for "
+          "the default launcher. firetv-reclaim's HomeRedirect helper (set up over ADB) sends "
+          "Home here instead, so this launcher acts as the home screen.",
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white54),
+          textAlign: TextAlign.center,
+        ),
+      );
 }

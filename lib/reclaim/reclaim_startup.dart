@@ -24,15 +24,20 @@ import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
 import 'package:flutter/foundation.dart';
 
+import 'amazon_apps.dart';
 import 'provision_service.dart';
 import 'reclaim_channel.dart';
+import 'reclaim_settings.dart';
 
-/// One-time work after the app list has loaded: the first-run provision.json import.
+/// Work done once per launch, after the app list has loaded: hiding Amazon system apps on Fire OS,
+/// then the first-run provision.json import (which may unhide some of them again).
 class ReclaimStartup {
   final AppsService appsService;
   final SettingsService settingsService;
   final WallpaperService wallpaperService;
   final ProvisionService provisionService;
+  final ReclaimSettings reclaimSettings;
+  final bool isFireOs;
 
   Future<void>? _run;
 
@@ -41,13 +46,25 @@ class ReclaimStartup {
     required this.settingsService,
     required this.wallpaperService,
     required this.provisionService,
+    required this.reclaimSettings,
+    this.isFireOs = false,
   });
 
   Future<void> run() => _run ??= _runOnce();
 
   Future<void> _runOnce() async {
     await _waitForApps();
+    if (isFireOs) await _hideAmazonApps();
     await _importProvisionOnFirstRun();
+  }
+
+  Future<void> _hideAmazonApps() async {
+    try {
+      final count = await hideAmazonSystemApps(appsService, reclaimSettings);
+      if (count > 0) debugPrint('Reclaim: hid $count Amazon system apps');
+    } catch (e) {
+      debugPrint('Reclaim: hiding Amazon system apps failed: $e');
+    }
   }
 
   Future<void> _waitForApps() async {

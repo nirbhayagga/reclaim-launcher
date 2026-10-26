@@ -76,6 +76,16 @@ class ReclaimChannel {
   /// Shows the system permission dialog if needed. Resolves to whether access is granted.
   Future<bool> requestStoragePermission() async => await _invoke<bool>('requestStoragePermission') ?? false;
 
+  /// System settings shortcuts whose intents resolve on this device, in display order:
+  /// `[{key, action, component}]`.
+  Future<List<Map<String, dynamic>>> getSettingsShortcuts() async {
+    final list = await _invoke<List<dynamic>>('getSettingsShortcuts');
+    return [for (final item in list ?? const []) (item as Map).cast<String, dynamic>()];
+  }
+
+  Future<bool> openSettingsShortcut(String key) async =>
+      await _invoke<bool>('openSettingsShortcut', key) ?? false;
+
   /// Called when the launcher activity receives a new MAIN intent: the Home button (or Fire OS
   /// HomeRedirect) while it is running. [alreadyHome] is true when the launcher had window focus,
   /// i.e. Home was pressed on the home screen itself rather than in another app.

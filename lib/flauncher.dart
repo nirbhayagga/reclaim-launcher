@@ -32,6 +32,7 @@ import 'package:flauncher/widgets/continue_watching_row.dart';
 import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:flauncher/reclaim/home_rows.dart';
 import 'package:flauncher/reclaim/reclaim_home.dart';
 
 import 'models/category.dart';
@@ -94,6 +95,7 @@ class _FLauncherState extends State<FLauncher> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         _sections(
+                                            context,
                                             appsService.launcherSections,
                                             continueWatchingActive:
                                                 cwSettings.show &&
@@ -120,6 +122,7 @@ class _FLauncherState extends State<FLauncher> {
   );
 
   Widget _sections(
+    BuildContext context,
     List<LauncherSection> sections, {
     bool continueWatchingActive = false,
     int continueWatchingOrder = 0,
@@ -127,6 +130,7 @@ class _FLauncherState extends State<FLauncher> {
     List<Widget> children = [];
     bool firstCategoryFound = false;
     bool cwInserted = false;
+    final reclaimRows = ReclaimHomeRows.of(context); // Reclaim fork
 
     int sectionIdx = 0;
     for (var section in sections) {
@@ -135,6 +139,9 @@ class _FLauncherState extends State<FLauncher> {
         children.add(ContinueWatchingRow(isFirstSection: isFirstSection));
         cwInserted = true;
         firstCategoryFound = true;
+      }
+      if (reclaimRows.addBefore(sectionIdx, children, isFirstSection: !firstCategoryFound)) {
+        firstCategoryFound = true; // Reclaim fork
       }
 
       final Key sectionKey = Key(section.id.toString());
@@ -184,6 +191,7 @@ class _FLauncherState extends State<FLauncher> {
       cwInserted = true;
       firstCategoryFound = true;
     }
+    reclaimRows.addRest(children, isFirstSection: !firstCategoryFound); // Reclaim fork
 
     return Column(children: children);
   }
