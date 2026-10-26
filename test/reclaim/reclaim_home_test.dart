@@ -1,8 +1,10 @@
+import 'package:flauncher/providers/launcher_state.dart';
 import 'package:flauncher/reclaim/reclaim_channel.dart';
 import 'package:flauncher/reclaim/reclaim_home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 Future<void> _homePressed(WidgetTester tester, {required bool alreadyHome}) async {
   const codec = StandardMethodCodec();
@@ -23,30 +25,38 @@ Widget _card(String id) => Padding(
       ),
     );
 
-Widget _home() => MaterialApp(
+Widget _home([LauncherState? launcherState]) => ChangeNotifierProvider<LauncherState>.value(
+    value: launcherState ?? LauncherState(),
+    child: MaterialApp(
       navigatorKey: reclaimNavigatorKey,
-      home: Scaffold(
-        body: ReclaimHomeShell(
-          child: SingleChildScrollView(
-            key: const Key('vertical'),
-            child: Column(children: [
-              for (var row = 0; row < 8; row++)
-                SizedBox(
-                  height: 90,
-                  child: ListView(
-                    key: Key('row$row'),
-                    scrollDirection: Axis.horizontal,
-                    children: [for (var i = 0; i < 12; i++) _card('r${row}c$i')],
+      home: Consumer<LauncherState>(
+        // Like FLauncher: the Back-button clock view replaces (unmounts) the home body.
+        builder: (_, state, child) =>
+            Visibility(visible: state.launcherVisible, replacement: const Text('clock'), child: child!),
+        child: Scaffold(
+          body: ReclaimHomeShell(
+            child: SingleChildScrollView(
+              key: const Key('vertical'),
+              child: Column(children: [
+                for (var row = 0; row < 8; row++)
+                  SizedBox(
+                    height: 90,
+                    child: ListView(
+                      key: Key('row$row'),
+                      scrollDirection: Axis.horizontal,
+                      children: [for (var i = 0; i < 12; i++) _card('r${row}c$i')],
+                    ),
                   ),
-                ),
-            ]),
+              ]),
+            ),
           ),
         ),
       ),
-    );
+    ));
 
-ScrollPosition _position(WidgetTester tester, String key) =>
-    tester.state<ScrollableState>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Scrollable)).first).position;
+ScrollPosition _position(WidgetTester tester, String key) => tester
+    .state<ScrollableState>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Scrollable)).first)
+    .position;
 
 void main() {
   testWidgets('Home on the home screen closes dialogs, scrolls back and focuses the first card', (tester) async {
@@ -82,5 +92,19 @@ void main() {
     expect(find.text('panel'), findsNothing);
     expect(_position(tester, 'vertical').pixels, scrolled);
     expect(Focus.of(tester.element(find.text('r3c1'))).hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('Home leaves the clock view and resets the home screen', (tester) async {
+    final launcherState = LauncherState();
+    await tester.pumpWidget(_home(launcherState));
+    launcherState.toggleLauncherVisibility();
+    await tester.pumpAndSettle();
+    expect(find.text('clock'), findsOneWidget);
+
+    await _homePressed(tester, alreadyHome: true);
+
+    expect(launcherState.launcherVisible, isTrue);
+    expect(find.text('clock'), findsNothing);
+    expect(Focus.of(tester.element(find.text('r0c0'))).hasPrimaryFocus, isTrue);
   });
 }

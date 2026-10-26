@@ -37,32 +37,28 @@ class ReclaimHomeShell extends StatefulWidget {
 }
 
 class _ReclaimHomeShellState extends State<ReclaimHomeShell> {
+  /// The mounted shell. The Back-button clock view unmounts the home body, so the Home handler
+  /// itself lives outside the widget.
+  static _ReclaimHomeShellState? _current;
+
   final FocusNode _scope = FocusNode(debugLabel: 'ReclaimHomeShell', canRequestFocus: false, skipTraversal: true);
 
   @override
   void initState() {
     super.initState();
-    ReclaimChannel.setHomePressedHandler(_onHomePressed);
+    _current = this;
+    ReclaimChannel.setHomePressedHandler(onHomePressed);
   }
 
   @override
   void dispose() {
-    ReclaimChannel.setHomePressedHandler(null);
+    if (identical(_current, this)) _current = null;
     _scope.dispose();
     super.dispose();
   }
 
-  void _onHomePressed(bool alreadyHome) {
-    if (!mounted) return;
-    reclaimNavigatorKey.currentState?.popUntil((route) => route.isFirst);
-    final launcherState = context.read<LauncherState?>();
-    if (launcherState != null && !launcherState.launcherVisible) {
-      launcherState.toggleLauncherVisibility(); // leave the Back-button clock view
-    }
-    if (alreadyHome) _resetToStart();
-  }
-
   Future<void> _resetToStart() async {
+    if (!mounted) return;
     void visit(Element element) {
       if (element is StatefulElement && element.state is ScrollableState) {
         final position = (element.state as ScrollableState).position;
@@ -82,6 +78,20 @@ class _ReclaimHomeShellState extends State<ReclaimHomeShell> {
 
   @override
   Widget build(BuildContext context) => Focus(focusNode: _scope, child: widget.child);
+}
+
+/// Handles a Home press: closes dialogs and panels, leaves the Back-button clock view and, when
+/// Home was pressed on the home screen itself, resets the home screen to its start.
+@visibleForTesting
+Future<void> onHomePressed(bool alreadyHome) async {
+  reclaimNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+  final context = reclaimNavigatorContext();
+  final launcherState = context == null ? null : Provider.of<LauncherState?>(context, listen: false);
+  if (launcherState != null && !launcherState.launcherVisible) {
+    launcherState.toggleLauncherVisibility();
+    await WidgetsBinding.instance.endOfFrame; // the home body mounts again
+  }
+  if (alreadyHome) await _ReclaimHomeShellState._current?._resetToStart();
 }
 
 /// The top-left focusable descendant of [scope]: the first card of the first row.
