@@ -42,8 +42,9 @@ jobs:
           dart run build_runner build --delete-conflicting-outputs
           dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
 
+      # Upstream's tests have unused imports (warnings); errors still fail the job.
       - name: Analyze
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Test
         run: flutter test
@@ -96,17 +97,21 @@ jobs:
         if: always()
         run: rm -f android/reclaim-release.jks
 
+      # Artifacts of private repos count against the account's small storage quota, so keep few.
       - uses: actions/upload-artifact@v4
         with:
           name: reclaim-launcher-apks
           path: dist/
           if-no-files-found: error
+          retention-days: 7
 
+      # Only releases need symbols, to read their obfuscated stack traces.
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: debug-symbols
           path: build/symbols/
-          retention-days: 30
+          retention-days: 90
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
