@@ -1,0 +1,78 @@
+/*
+ * Reclaim Launcher
+ * Copyright (C) 2026  Nirbhay Aggarwal
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// Root navigator of the app, so fork code (file picker, Home handling) can show and close
+/// dialogs without a BuildContext. Set on the MaterialApp in flauncher_app.dart.
+final GlobalKey<NavigatorState> reclaimNavigatorKey = GlobalKey<NavigatorState>();
+
+/// The root navigator's context, or null before the app is running (and in unit tests).
+BuildContext? reclaimNavigatorContext() {
+  try {
+    return reclaimNavigatorKey.currentContext;
+  } catch (_) {
+    return null; // no WidgetsBinding yet
+  }
+}
+
+/// What the platform side knows about the device. Loaded once at startup; the defaults
+/// (not Fire OS) are what widget tests see.
+class ReclaimDevice {
+  static bool isFireOs = false;
+  static int sdkInt = 0;
+  static String model = '';
+  static String packageName = 'dev.nirb.reclaim.launcher';
+
+  static Future<void> load([ReclaimChannel? channel]) async {
+    final info = await (channel ?? ReclaimChannel.instance).getDeviceInfo();
+    isFireOs = info['isFireOs'] == true;
+    sdkInt = (info['sdkInt'] as num?)?.toInt() ?? 0;
+    model = info['model'] as String? ?? '';
+    packageName = info['packageName'] as String? ?? packageName;
+  }
+}
+
+/// Dart side of ReclaimPlugin.java. Every call is safe to make in tests or on a platform without
+/// the plugin: failures come back as empty/false values instead of exceptions.
+class ReclaimChannel {
+  static const MethodChannel _channel = MethodChannel('dev.nirb.reclaim/method');
+  static final ReclaimChannel instance = ReclaimChannel();
+
+  Future<T?> _invoke<T>(String method, [Object? arguments]) async {
+    try {
+      return await _channel.invokeMethod<T>(method, arguments);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e) {
+      debugPrint('ReclaimChannel.$method failed: ${e.message}');
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> getDeviceInfo() async {
+    final map = await _invoke<Map<dynamic, dynamic>>('getDeviceInfo');
+    return map?.cast<String, dynamic>() ?? const {};
+  }
+
+  Future<bool> hasStoragePermission() async => await _invoke<bool>('hasStoragePermission') ?? false;
+
+  /// Shows the system permission dialog if needed. Resolves to whether access is granted.
+  Future<bool> requestStoragePermission() async => await _invoke<bool>('requestStoragePermission') ?? false;
+}

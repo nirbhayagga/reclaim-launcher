@@ -22,11 +22,13 @@ import 'dart:async';
 import 'package:flauncher/flauncher_channel.dart';
 import 'package:flauncher/gradients.dart';
 import 'package:flauncher/providers/settings_service.dart';
+import 'package:flauncher/reclaim/file_browser.dart';
+import 'package:flauncher/reclaim/reclaim_channel.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 class WallpaperService extends ChangeNotifier {
+  // ignore: unused_field
   final FLauncherChannel _fLauncherChannel;
   final SettingsService _settingsService;
 
@@ -51,8 +53,10 @@ class WallpaperService extends ChangeNotifier {
     _wallpaper = null
   {
     _settingsService.addListener(_onSettingsChanged);
-    _init();
+    _ready = _init();
   }
+
+  late final Future<void> _ready;
 
   bool _lastTimeBasedEnabled = false;
 
@@ -136,24 +140,35 @@ class WallpaperService extends ChangeNotifier {
   }
 
   Future<void> _pickAndSave(File targetFile) async {
-    if (!await _fLauncherChannel.checkForGetContentAvailability()) {
+    // Reclaim: Fire OS has no ACTION_GET_CONTENT handler, so use the built-in file browser.
+    final context = reclaimNavigatorContext();
+    if (context == null) {
       throw NoFileExplorerException();
     }
 
-    final imagePicker = ImagePicker();
-    final pickedFile = await imagePicker.pickImage(source: ImageSource.gallery);
+    final pickedFile = await ReclaimFilePicker.pickImage(context, title: "Choose a wallpaper");
     if (pickedFile != null) {
-      // Use stream for memory efficiency
-      final readStream = pickedFile.openRead();
-      final writeStream = targetFile.openWrite();
-      await readStream.cast<List<int>>().pipe(writeStream);
-
-      // Evict from cache to ensure UI updates
-      await FileImage(targetFile).evict();
-
-      _version++;
-      await _updateWallpaper(force: true);
+      await _saveFrom(pickedFile, targetFile);
     }
+  }
+
+  /// Reclaim: copies [source] in as the wallpaper (used by provision.json).
+  Future<void> setWallpaperFromFile(File source, {bool day = false, bool night = false}) async {
+    await _ready;
+    await _saveFrom(source, day ? _wallpaperDayFile : (night ? _wallpaperNightFile : _wallpaperFile));
+  }
+
+  Future<void> _saveFrom(File source, File targetFile) async {
+    // Use stream for memory efficiency
+    final readStream = source.openRead();
+    final writeStream = targetFile.openWrite();
+    await readStream.pipe(writeStream);
+
+    // Evict from cache to ensure UI updates
+    await FileImage(targetFile).evict();
+
+    _version++;
+    await _updateWallpaper(force: true);
   }
 
   Future<void> setGradient(FLauncherGradient fLauncherGradient) async {

@@ -17,7 +17,8 @@
  */
 
 import 'dart:io';
-import 'package:image_picker/image_picker.dart';
+import 'package:flauncher/reclaim/file_browser.dart';
+import 'package:flauncher/reclaim/image_tools.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flauncher/providers/apps_service.dart';
@@ -227,17 +228,17 @@ class _ApplicationInfoPanelState extends State<ApplicationInfoPanel>
                              ),
                              onPressed: () async {
                                try {
-                                 final picker = ImagePicker();
-                                 final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+                                 // Reclaim: built-in file browser (Fire OS has no GET_CONTENT handler)
+                                 final pickedFile = await ReclaimFilePicker.pickImage(context, title: 'Choose a banner');
                                  if (pickedFile != null) {
                                    final docDir = await getApplicationDocumentsDirectory();
                                    // Sanitize package name for filename
                                    final safePackageName = widget.application.packageName
                                        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
                                    final savedImage = File('${docDir.path}/custom_banner_$safePackageName.png');
-                                   await File(pickedFile.path).copy(savedImage.path);
-                                   // Clean up temp file from ImagePicker
-                                   await File(pickedFile.path).delete();
+                                   // Store banner-sized: cards decode it at full size.
+                                   await saveDownscaledPng(pickedFile, savedImage);
+                                   if (!context.mounted) return;
                                    await context.read<AppsService>().setCustomAppBanner(widget.application.packageName, savedImage.path);
                                    // Refresh the future to reflect the change
                                    setState(() {

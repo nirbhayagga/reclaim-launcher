@@ -89,6 +89,7 @@ public class MainActivity extends FlutterActivity {
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
+        flutterEngine.getPlugins().add(new com.leanbitlab.ltvL.reclaim.ReclaimPlugin()); // Reclaim fork
 
         BinaryMessenger messenger = flutterEngine.getDartExecutor().getBinaryMessenger();
 
