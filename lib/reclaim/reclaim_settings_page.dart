@@ -544,7 +544,7 @@ class _InputDialogState extends State<_InputDialog> {
           onPressed: () async {
             final strategy = await widget.inputs
                 .switchTo(input, method: widget.settings.inputSwitchMethod, name: widget.entry.name);
-            if (mounted) {
+            if (mounted && strategy != 'pending') {
               setState(() => _tested = strategy == null ? l.reclaimNoMethodCouldSwitch : l.reclaimStartedWith(strategy));
             }
           },

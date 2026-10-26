@@ -39,6 +39,8 @@ public final class ReclaimCommandReceiver extends BroadcastReceiver {
     static final String ACTION_IMPORT_PROVISION = "dev.nirb.reclaim.action.IMPORT_PROVISION";
     static final String EXTRA_COMMAND = "dev.nirb.reclaim.extra.COMMAND";
     static final String COMMAND_IMPORT_PROVISION = "importProvision";
+    /** When the command was sent (elapsedRealtime), so a relaunch of the home task much later ignores it. */
+    static final String EXTRA_COMMAND_AT = "dev.nirb.reclaim.extra.COMMAND_AT";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -47,6 +49,7 @@ public final class ReclaimCommandReceiver extends BroadcastReceiver {
         context.startActivity(new Intent(context, MainActivity.class)
                 .setAction(Intent.ACTION_MAIN)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(EXTRA_COMMAND, COMMAND_IMPORT_PROVISION));
+                .putExtra(EXTRA_COMMAND, COMMAND_IMPORT_PROVISION)
+                .putExtra(EXTRA_COMMAND_AT, android.os.SystemClock.elapsedRealtime()));
     }
 }

@@ -248,7 +248,7 @@ class ProvisionService {
 
     await _prefs.setString(importedKey, DateTime.now().toIso8601String());
     return ProvisionResult(
-      apps: (provision['apps'] as List?)?.length ?? 0,
+      apps: _maps(provision['apps']).length,
       categories: (normalized['categories'] as List).length,
       settings: settings.length,
       layoutReplaced: provision.containsKey('categories'),

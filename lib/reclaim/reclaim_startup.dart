@@ -61,10 +61,14 @@ class ReclaimStartup {
   Future<void> _runOnce() async {
     await _waitForApps();
     await _hideApps();
-    await _importProvisionOnFirstRun();
     ReclaimChannel.setCommandHandler(runCommand);
     final command = await ReclaimChannel.instance.takeLaunchCommand();
-    if (command.isNotEmpty) await runCommand(command);
+    if (command == importProvisionCommand) {
+      await runCommand(command); // a forced import; the first-run pass would import the same file again
+    } else {
+      await _importProvisionOnFirstRun();
+      if (command.isNotEmpty) await runCommand(command);
+    }
   }
 
   /// Carries out a command from ReclaimCommandReceiver.

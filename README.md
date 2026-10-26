@@ -56,7 +56,7 @@ The launcher imports the file when it starts and finds one it hasn't tried yet: 
 adb shell am broadcast -a dev.nirb.reclaim.action.IMPORT_PROVISION -n dev.nirb.reclaim.launcher/com.leanbitlab.ltvL.reclaim.ReclaimCommandReceiver
 ```
 
-The receiver is guarded by `android.permission.DUMP`, which the ADB shell holds and ordinary apps can't get, so other apps can't trigger it. Values under `settings` are checked against the type of the setting (`"1"` becomes `1` for a number, `"true"` becomes `true`), and a value that can't be converted is dropped with a warning instead of being stored.
+The receiver is guarded by `android.permission.DUMP`, which the ADB shell holds and which an app only gets from a privileged signature or an explicit `pm grant` over ADB, so a store app can't trigger it. The worst a trigger can do is import the file again. Values under `settings` are checked against the type of the setting (`"1"` becomes `1` for a number, `"true"` becomes `true`), and a value that can't be converted is dropped with a warning instead of being stored.
 
 The format is the backup v1 JSON that Settings > System > Backup & Restore exports, so an exported backup works as is. For hand-written files every section is optional, and:
 

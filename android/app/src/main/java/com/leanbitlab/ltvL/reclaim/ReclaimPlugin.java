@@ -95,7 +95,7 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
             try {
                 T value = work.call();
                 main.post(() -> result.success(value));
-            } catch (Exception e) {
+            } catch (Throwable e) { // an Error too, or the result is never answered and Dart waits forever
                 main.post(() -> result.error("RECLAIM_ERROR", e.toString(), null));
             }
         });
@@ -251,16 +251,27 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
 
     /**
      * The command the launcher was started with (a cold start from ReclaimCommandReceiver, where
-     * onNewIntent doesn't run), once; "" when there is none.
+     * onNewIntent doesn't run), once; "" when there is none. The system keeps the home task's start
+     * intent and replays it when it restarts the launcher after killing it, so a command older than
+     * {@link #COMMAND_MAX_AGE_MS} (or from before this boot) is ignored instead of importing again.
      */
     private String takeLaunchCommand() {
         Activity a = activity();
         Intent intent = a != null ? a.getIntent() : null;
         String command = intent != null ? intent.getStringExtra(ReclaimCommandReceiver.EXTRA_COMMAND) : null;
         if (command == null) return "";
+        long at = intent.getLongExtra(ReclaimCommandReceiver.EXTRA_COMMAND_AT, -1);
+        long age = android.os.SystemClock.elapsedRealtime() - at;
         intent.removeExtra(ReclaimCommandReceiver.EXTRA_COMMAND);
+        intent.removeExtra(ReclaimCommandReceiver.EXTRA_COMMAND_AT);
+        if (at < 0 || age < 0 || age > COMMAND_MAX_AGE_MS) {
+            Log.i(TAG, "ignoring stale launch command " + command);
+            return "";
+        }
         return command;
     }
+
+    private static final long COMMAND_MAX_AGE_MS = 30_000;
 
     // --- Storage (file browser, provision.json) -------------------------------------------------
 
