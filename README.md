@@ -1,3 +1,17 @@
+# Reclaim Launcher
+
+Reclaim Launcher is a home screen for Fire TV Edition TVs (Fire OS 6) and Fire TV sticks (Fire OS 8). It is the launcher half of [firetv-reclaim](https://github.com/nirbhayagga/firetv-reclaim), which debloats Fire TVs without root and sends the Home button to a third-party launcher.
+
+It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher) by LeanBitLab, which is itself a fork of [FLauncher](https://gitlab.com/flauncher/flauncher). Upstream does the heavy lifting; this fork adds the parts Fire OS needs and keeps its own code in separate files (`lib/reclaim/`, `android/.../ltvL/reclaim/`) so upstream changes merge cleanly.
+
+- Application ID: `dev.nirb.reclaim.launcher` (installs next to LTvLauncher)
+- Flutter 3.24.5, min SDK 21
+- License: GPL-3.0-or-later, same as upstream (see [LICENSE](LICENSE)). Upstream copyright notices are kept in every file.
+
+The rest of this README, from "LTvLauncher" on, is upstream's.
+
+---
+
 # LTvLauncher
 
 <picture>
