@@ -82,21 +82,25 @@ class ReclaimStartup {
     appsService.removeListener(listener);
   }
 
-  /// Imports /sdcard/ReclaimLauncher/provision.json the first time the launcher finds it.
-  /// Setup scripts grant READ_EXTERNAL_STORAGE with `pm grant`, so this never prompts.
+  /// Imports provision.json when the launcher finds one it hasn't tried yet: a new file, or one
+  /// that changed since. A file that failed isn't retried until it changes. Setup scripts grant
+  /// READ_EXTERNAL_STORAGE with `pm grant`, so this never prompts.
   Future<void> _importProvisionOnFirstRun() async {
-    if (provisionService.alreadyImported) return;
+    File? file;
     try {
-      if (!await ReclaimChannel.instance.hasStoragePermission()) return;
-      if (!await File(ProvisionService.defaultPath).exists()) return;
+      final granted = await ReclaimChannel.instance.hasStoragePermission();
+      file = await ProvisionService.locate(storageGranted: granted);
+      if (file == null || !await provisionService.isNew(file)) return;
+      await provisionService.markTried(file);
       final result = await provisionService.importFile(
+        file: file,
         settingsService: settingsService,
         wallpaperService: wallpaperService,
       );
       await appsService.refreshState();
-      debugPrint('Reclaim: ${ProvisionService.defaultPath}: ${result.summary()}');
+      debugPrint('Reclaim: ${file.path}: ${result.summary()}');
     } catch (e) {
-      debugPrint('Reclaim: provision.json import failed: $e');
+      debugPrint('Reclaim: ${file?.path ?? 'provision.json'} import failed: $e');
     }
   }
 }

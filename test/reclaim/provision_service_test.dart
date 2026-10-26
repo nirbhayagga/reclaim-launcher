@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/models/category.dart';
 import 'package:flauncher/providers/backup_service.dart';
+import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/reclaim/provision_service.dart';
+import 'package:flauncher/reclaim/reclaim_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
@@ -109,6 +111,52 @@ void main() {
     test('rejects other versions', () {
       expect(() => ProvisionService.normalize({"version": 2}, _current()), throwsFormatException);
     });
+
+    test('converts settings to the type of the preference, or drops them', () {
+      final warnings = <String>[];
+      final out = ProvisionService.normalize({
+        "settings": {
+          "reclaim_shortcuts_row_order": "1",
+          "reclaim_shortcuts_row": "true",
+          "reclaim_inputs_row": 0,
+          "reclaim_input_names": "HDMI 1=Apple TV",
+          "reclaim_input_switch_method": 3,
+          "some_double": 2,
+          "reclaim_inputs_row_order": "top",
+          "reclaim_inputs_hidden": 7,
+          "unknown_key": "kept as is",
+        },
+      }, _current(), warnings: warnings, settingTypes: {...ReclaimSettings.defaults, "some_double": 1.5});
+
+      expect(out["settings"], {
+        "reclaim_shortcuts_row_order": 1,
+        "reclaim_shortcuts_row": true,
+        "reclaim_inputs_row": false,
+        "reclaim_input_names": ["HDMI 1=Apple TV"],
+        "reclaim_input_switch_method": "3",
+        "some_double": 2.0,
+        "unknown_key": "kept as is",
+      });
+      expect(out["settings"]["some_double"], isA<double>());
+      expect(warnings, [
+        contains("reclaim_inputs_row_order: not a whole number"),
+        contains("reclaim_inputs_hidden: not a list of strings"),
+      ]);
+    });
+
+    test('gives spacers without an id, or with a repeated one, the next free id', () {
+      final out = ProvisionService.normalize({
+        "categories": [{"name": "A"}],
+        "spacers": [
+          {"id": 2, "height": 10},
+          {"id": 2, "height": 20},
+          {"height": 30},
+          {"id": 1, "height": 40},
+        ],
+      }, _current());
+
+      expect((out["spacers"] as List).map((s) => s["id"]), [2, 1, 3, 4]);
+    });
   });
 
   group('importFile', () {
@@ -119,9 +167,11 @@ void main() {
     setUp(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
       SharedPreferencesStorePlatform.instance = InMemorySharedPreferencesStore.empty();
+      SharedPreferences.resetStatic();
       prefs = await SharedPreferences.getInstance();
       database = FLauncherDatabase.inMemory();
       dir = await Directory.systemTemp.createTemp('reclaim_provision');
+      ProvisionService.appDirectoryProvider = () async => dir;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'),
         (call) async => dir.path,
@@ -191,5 +241,44 @@ void main() {
       expect((await database.getApplications()).map((a) => a.packageName), ["com.tv.app"]);
       expect(result.layoutReplaced, isTrue);
     });
+
+    test('writes no settings when the layout import fails', () async {
+      final file = File('${dir.path}/provision.json');
+      await file.writeAsString(json.encode({
+        "settings": {"show_category_titles": false},
+        "categories": [{"name": "Favorites"}],
+      }));
+      final service = ProvisionService(database, _FailingBackupService(database, prefs), prefs);
+
+      await expectLater(service.importFile(file: file), throwsStateError);
+
+      expect(prefs.containsKey("show_category_titles"), isFalse);
+      expect(service.alreadyImported, isFalse);
+    });
+
+    test('finds the file in the launcher folder without storage access, and notices changes', () async {
+      final service = ProvisionService(database, BackupService(database, prefs), prefs);
+      expect(await ProvisionService.locate(storageGranted: false), isNull);
+
+      final file = File('${dir.path}/provision.json');
+      await file.writeAsString('{}');
+      expect((await ProvisionService.locate(storageGranted: false))?.path, file.path);
+      expect(await service.isNew(file), isTrue);
+
+      await service.markTried(file);
+      expect(await service.isNew(file), isFalse);
+
+      await file.writeAsString('{"version": 1}');
+      expect(await service.isNew(file), isTrue);
+    });
   });
+}
+
+class _FailingBackupService extends BackupService {
+  _FailingBackupService(super.database, super.prefs);
+
+  @override
+  Future<void> importBackup([File? file, SettingsService? settingsService]) async {
+    throw StateError('database is busy');
+  }
 }

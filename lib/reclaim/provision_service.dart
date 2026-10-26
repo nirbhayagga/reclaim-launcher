@@ -24,9 +24,12 @@ import 'package:flauncher/models/category.dart';
 import 'package:flauncher/providers/backup_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'reclaim_settings.dart';
 
 /// What an import did, for the confirmation dialog and the log.
 class ProvisionResult {
@@ -57,14 +60,23 @@ class ProvisionResult {
   }
 }
 
-/// Imports /sdcard/ReclaimLauncher/provision.json so setup scripts can preconfigure a TV.
+/// Imports provision.json so setup scripts can preconfigure a TV.
+///
+/// The file is looked for at [defaultPath] and in the launcher's own external files folder
+/// ([appDirectory]), which needs no storage permission; on Fire OS 8 (Android 11) scoped storage
+/// hides the first one from the launcher, so setup scripts should use the second there.
 ///
 /// The file uses the backup v1 format (an exported backup works as is), with relaxed rules for
 /// hand-written files; see README "provision.json". It is applied through
 /// [BackupService.importBackup], so it stays in step with upstream's format.
 class ProvisionService {
   static const String defaultPath = '/sdcard/ReclaimLauncher/provision.json';
+  static const String fileName = 'provision.json';
   static const String importedKey = 'reclaim_provision_imported';
+
+  /// `<path>|<modified ms>|<size>` of the last file the automatic import tried, whether or not
+  /// it worked, so a broken file isn't retried on every launch and a changed one is imported.
+  static const String sourceKey = 'reclaim_provision_source';
   static const List<String> wallpaperKeys = ['wallpaper', 'wallpaperDay', 'wallpaperNight'];
 
   final FLauncherDatabase _database;
@@ -73,8 +85,71 @@ class ProvisionService {
 
   ProvisionService(this._database, this._backupService, this._prefs);
 
-  /// Set after the first successful import; the automatic first-run import only happens once.
+  /// Set after the first successful import.
   bool get alreadyImported => _prefs.containsKey(importedKey);
+
+  /// When the last import succeeded, as ISO 8601, or null.
+  String? get importedAt => _prefs.getString(importedKey);
+
+  /// The launcher's own external files folder (`/sdcard/Android/data/<package>/files`), or null
+  /// where there is none (tests, platforms without path_provider).
+  static Future<Directory?> appDirectory() async {
+    try {
+      return await appDirectoryProvider();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// How [appDirectory] is found; tests point it at a temporary folder.
+  @visibleForTesting
+  static Future<Directory?> Function() appDirectoryProvider = getExternalStorageDirectory;
+
+  /// Every place a provision.json is looked for, in order of preference: the launcher's own
+  /// folder (readable without any permission), then [defaultPath].
+  static Future<List<File>> candidates() async {
+    final appDir = await appDirectory();
+    return [
+      if (appDir != null) File(p.join(appDir.path, fileName)),
+      File(defaultPath),
+    ];
+  }
+
+  /// The first existing provision file, or null. [storageGranted] says whether [defaultPath] can
+  /// be read at all; without storage access it isn't even checked.
+  static Future<File?> locate({required bool storageGranted}) async {
+    for (final file in await candidates()) {
+      if (file.path == defaultPath && !storageGranted) continue;
+      try {
+        if (await file.exists()) return file;
+      } catch (_) {
+        // Not readable: treated like a missing file.
+      }
+    }
+    return null;
+  }
+
+  /// What identifies this version of [file] for [sourceKey].
+  static Future<String> signature(File file) async {
+    final stat = await file.stat();
+    return '${file.path}|${stat.modified.millisecondsSinceEpoch}|${stat.size}';
+  }
+
+  /// Whether the automatic import should try [file]: it hasn't been tried in this version yet.
+  Future<bool> isNew(File file) async => _prefs.getString(sourceKey) != await signature(file);
+
+  /// Records that the automatic import tried [file], so it isn't tried again until it changes.
+  Future<void> markTried(File file) async => _prefs.setString(sourceKey, await signature(file));
+
+  /// The types the settings a provision file may set must have: every fork key, every upstream
+  /// key [settingsService] exports, and whatever is stored already.
+  Map<String, Object> settingTypes([SettingsService? settingsService]) => {
+        ...ReclaimSettings.defaults,
+        for (final e in (settingsService?.exportSettingsMap() ?? const {}).entries)
+          if (e.value != null) e.key: e.value as Object,
+        for (final key in _prefs.getKeys())
+          if (_prefs.get(key) != null) key: _prefs.get(key)!,
+      };
 
   /// The launcher's current state in backup v1 shape (without settings).
   Future<Map<String, dynamic>> currentState() async {
@@ -116,20 +191,26 @@ class ProvisionService {
     };
   }
 
-  /// Imports [file] (default: [defaultPath]). The caller refreshes AppsService afterwards.
+  /// Imports [file] (default: the first of [candidates] that exists, else [defaultPath]). The
+  /// caller refreshes AppsService afterwards.
+  ///
+  /// The layout goes in first, in upstream's transaction; the settings are written only after it
+  /// succeeded, so a file with a broken layout changes nothing.
   Future<ProvisionResult> importFile({
     File? file,
     SettingsService? settingsService,
     WallpaperService? wallpaperService,
   }) async {
-    final source = file ?? File(defaultPath);
+    final source = file ?? await locate(storageGranted: true) ?? File(defaultPath);
     final decoded = json.decode(await source.readAsString());
     if (decoded is! Map) {
       throw const FormatException('provision.json must contain a JSON object');
     }
     final provision = Map<String, dynamic>.from(decoded);
     final warnings = <String>[];
-    final normalized = normalize(provision, await currentState(), warnings: warnings);
+    final normalized = normalize(provision, await currentState(),
+        warnings: warnings, settingTypes: settingTypes(settingsService));
+    final settings = normalized['settings'] as Map<String, dynamic>;
 
     Directory tmpDir;
     try {
@@ -138,7 +219,7 @@ class ProvisionService {
       tmpDir = Directory.systemTemp;
     }
     final tmp = File(p.join(tmpDir.path, 'reclaim_provision_normalized.json'));
-    await tmp.writeAsString(json.encode(normalized));
+    await tmp.writeAsString(json.encode({...normalized, 'settings': const <String, dynamic>{}}));
     try {
       await _backupService.importBackup(tmp, settingsService);
     } finally {
@@ -146,6 +227,7 @@ class ProvisionService {
         await tmp.delete();
       } catch (_) {}
     }
+    await _applySettings(settings, settingsService);
 
     final wallpapers = <String>[];
     for (final key in wallpaperKeys) {
@@ -165,11 +247,33 @@ class ProvisionService {
     return ProvisionResult(
       apps: (provision['apps'] as List?)?.length ?? 0,
       categories: (normalized['categories'] as List).length,
-      settings: (normalized['settings'] as Map).length,
+      settings: settings.length,
       layoutReplaced: provision.containsKey('categories'),
       wallpapers: wallpapers,
       warnings: warnings,
     );
+  }
+
+  Future<void> _applySettings(Map<String, dynamic> settings, SettingsService? settingsService) async {
+    if (settings.isEmpty) return;
+    if (settingsService != null) {
+      await settingsService.importSettingsMap(settings);
+      return;
+    }
+    for (final e in settings.entries) {
+      final value = e.value;
+      if (value is bool) {
+        await _prefs.setBool(e.key, value);
+      } else if (value is int) {
+        await _prefs.setInt(e.key, value);
+      } else if (value is double) {
+        await _prefs.setDouble(e.key, value);
+      } else if (value is String) {
+        await _prefs.setString(e.key, value);
+      } else if (value is List) {
+        await _prefs.setStringList(e.key, value.map((v) => '$v').toList());
+      }
+    }
   }
 
   /// Turns a possibly partial provision map into a complete backup v1 map, filling the gaps from
@@ -183,10 +287,14 @@ class ProvisionService {
   /// - Categories may omit `id` and `order`, give `type`/`sort` by name, and list their apps
   ///   inline with `"apps": ["pkg", ...]`. `appsCategories` may name the category with
   ///   `"category": "<name>"` instead of `categoryId`.
+  /// - Settings whose key is in [settingTypes] are converted to that key's type (`"1"` to 1,
+  ///   `"true"` to true, 1 to 1.0, a string to a one-entry list) or dropped with a warning:
+  ///   a preference of the wrong type crashes the launcher the first time it's read.
   static Map<String, dynamic> normalize(
     Map<String, dynamic> provision,
     Map<String, dynamic> current, {
     List<String>? warnings,
+    Map<String, Object> settingTypes = const {},
   }) {
     final warn = warnings ?? <String>[];
     final version = provision['version'];
@@ -198,12 +306,13 @@ class ProvisionService {
     final rawSettings = provision['settings'];
     if (rawSettings is Map) {
       rawSettings.forEach((key, value) {
-        if (value is bool || value is num || value is String) {
-          settings['$key'] = value;
-        } else if (value is List) {
-          settings['$key'] = value.map((e) => '$e').toList();
-        } else if (value != null) {
-          warn.add('settings.$key: unsupported value ignored');
+        if (value == null) return;
+        final expected = settingTypes['$key'];
+        final typed = expected == null ? _plain(value) : _coerce(value, expected);
+        if (typed == null) {
+          warn.add('settings.$key: ${expected == null ? 'unsupported value' : 'not a ${_typeName(expected)}'}, ignored');
+        } else {
+          settings['$key'] = typed;
         }
       });
     }
@@ -333,8 +442,11 @@ class ProvisionService {
       if (a['hidden'] == true) apps.putIfAbsent(pkg, () => appEntry(pkg));
     });
 
+    // Spacers: ids are primary keys, so a missing or repeated one gets the next free id.
     final spacers = <Map<String, dynamic>>[];
     final rawSpacers = _maps(provision['spacers']).toList();
+    final spacerIds = <int>{};
+    int nextSpacerId = 1;
     for (var i = 0; i < rawSpacers.length; i++) {
       final s = rawSpacers[i];
       final height = _intOrNull(s['height']);
@@ -342,8 +454,15 @@ class ProvisionService {
         warn.add('spacers[$i]: missing height, ignored');
         continue;
       }
+      int? id = _intOrNull(s['id']);
+      if (id == null || !spacerIds.add(id)) {
+        while (!spacerIds.add(nextSpacerId)) {
+          nextSpacerId++;
+        }
+        id = nextSpacerId;
+      }
       spacers.add({
-        "id": _intOrNull(s['id']) ?? i + 1,
+        "id": id,
         "height": height,
         "order": _intOrNull(s['order']) ?? categories.length + i,
       });
@@ -372,6 +491,58 @@ class ProvisionService {
     if (v is String) return int.tryParse(v);
     return null;
   }
+
+  /// A setting value of unknown key as SharedPreferences can store it, or null.
+  static Object? _plain(Object value) {
+    if (value is bool || value is num || value is String) return value;
+    if (value is List) return value.map((e) => '$e').toList();
+    return null;
+  }
+
+  /// [value] as the type of [expected] (a value of the wanted type), or null if it can't be.
+  static Object? _coerce(Object value, Object expected) {
+    if (expected is bool) {
+      if (value is bool) return value;
+      if (value is num) return value == 1 ? true : (value == 0 ? false : null);
+      if (value is String) {
+        final word = value.trim().toLowerCase();
+        if (const {'true', '1', 'yes', 'on'}.contains(word)) return true;
+        if (const {'false', '0', 'no', 'off'}.contains(word)) return false;
+      }
+      return null;
+    }
+    if (expected is int) {
+      if (value is bool) return null;
+      if (value is num) return value == value.roundToDouble() ? value.toInt() : null;
+      if (value is String) return int.tryParse(value.trim());
+      return null;
+    }
+    if (expected is double) {
+      if (value is bool) return null;
+      if (value is num) return value.toDouble();
+      if (value is String) return double.tryParse(value.trim());
+      return null;
+    }
+    if (expected is String) {
+      if (value is List || value is Map) return null;
+      return '$value';
+    }
+    if (expected is List) {
+      if (value is List) return value.map((e) => '$e').toList();
+      if (value is String) return value.isEmpty ? <String>[] : [value];
+      return null;
+    }
+    return _plain(value);
+  }
+
+  static String _typeName(Object expected) => switch (expected) {
+        bool() => 'true/false',
+        int() => 'whole number',
+        double() => 'number',
+        String() => 'string',
+        List() => 'list of strings',
+        _ => 'value',
+      };
 
   static int _enumIndex<T extends Enum>(Object? v, List<T> values, T fallback) {
     if (v is num && v >= 0 && v < values.length) return v.toInt();

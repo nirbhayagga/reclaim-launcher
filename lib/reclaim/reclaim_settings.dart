@@ -50,6 +50,20 @@ class ReclaimSettings extends ChangeNotifier {
     'settings', 'network', 'display', 'sound', 'apps', 'bluetooth', 'developer', 'about',
   ];
 
+  /// Every fork preference with a value of its type, so provision.json imports can check and
+  /// coerce what they are given before writing it (a wrong type crashes the first read).
+  static const Map<String, Object> defaults = {
+    shortcutsRowKey: true,
+    shortcutsRowOrderKey: bottom,
+    shortcutsRowItemsKey: defaultShortcutsRowItems,
+    inputsRowKey: true,
+    inputsRowOrderKey: bottom,
+    inputNamesKey: <String>[],
+    inputsHiddenKey: <String>[],
+    inputSwitchMethodKey: 'auto',
+    amazonHiddenSeenKey: <String>[],
+  };
+
   final SharedPreferences _prefs;
   final SettingsService? _settingsService;
   final bool _isFireOs;

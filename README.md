@@ -26,14 +26,19 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 
 ### provision.json
 
-Setup scripts can preconfigure a TV by putting a file at **`/sdcard/ReclaimLauncher/provision.json`** (with any images it names next to it) and granting storage access:
+Setup scripts can preconfigure a TV by putting a `provision.json` (with any images it names next to it) in one of two places:
+
+- **`/sdcard/Android/data/dev.nirb.reclaim.launcher/files/provision.json`**, the launcher's own folder. It needs no permission and works on every Fire OS version, so prefer it.
+- **`/sdcard/ReclaimLauncher/provision.json`**, which needs storage access. On Fire OS 8 (Android 11) scoped storage hides it from the launcher even with that permission, so use the first place there (untested on a stick so far).
 
 ```sh
+adb push provision.json wallpaper.jpg /sdcard/Android/data/dev.nirb.reclaim.launcher/files/
+# or, on Fire OS 6 and 7:
 adb push provision.json wallpaper.jpg /sdcard/ReclaimLauncher/
 adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE
 ```
 
-The launcher imports it automatically the first time it starts and finds the file, and again whenever you choose Settings > Fire TV & Reclaim > Import provision.json.
+The launcher imports the file when it starts and finds one it hasn't tried yet: a new file, or one that changed since (pushing it again with the same contents and date does nothing). A file whose import failed isn't retried until it changes; `adb logcat -s flutter` shows why. Settings > Fire TV & Reclaim > Import provision.json imports it again by hand. Values under `settings` are checked against the type of the setting (`"1"` becomes `1` for a number, `"true"` becomes `true`), and a value that can't be converted is dropped with a warning instead of being stored.
 
 The format is the backup v1 JSON that Settings > System > Backup & Restore exports, so an exported backup works as is. For hand-written files every section is optional, and:
 

@@ -45,6 +45,8 @@ class ReclaimSettingsPage extends StatefulWidget {
 
 class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
   bool? _storageGranted;
+  List<String> _provisionPaths = const [ProvisionService.defaultPath];
+  File? _provisionFile;
 
   @override
   void initState() {
@@ -54,7 +56,14 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
 
   Future<void> _refreshStorage() async {
     final granted = await ReclaimChannel.instance.hasStoragePermission();
-    if (mounted) setState(() => _storageGranted = granted);
+    final candidates = await ProvisionService.candidates();
+    final found = await ProvisionService.locate(storageGranted: granted);
+    if (!mounted) return;
+    setState(() {
+      _storageGranted = granted;
+      _provisionPaths = [for (final f in candidates) f.path];
+      _provisionFile = found;
+    });
   }
 
   @override
@@ -79,7 +88,7 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text("Import provision.json", style: theme.textTheme.bodyMedium),
-                      Text(ProvisionService.defaultPath, style: small),
+                      Text(_provisionFile?.path ?? "Not found in ${_provisionPaths.join(" or ")}", style: small),
                     ],
                   ),
                   onPressed: () => _confirmProvisionImport(context),
@@ -340,16 +349,27 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
 
     String message;
     try {
-      if (!await ReclaimChannel.instance.hasStoragePermission() &&
-          !await ReclaimChannel.instance.requestStoragePermission()) {
-        throw const FileSystemException("Storage access was denied");
+      // The launcher's own folder needs no permission; /sdcard/ReclaimLauncher does.
+      var file = await ProvisionService.locate(storageGranted: false);
+      if (file == null) {
+        if (!await ReclaimChannel.instance.hasStoragePermission() &&
+            !await ReclaimChannel.instance.requestStoragePermission()) {
+          throw const FileSystemException("Storage access was denied");
+        }
+        file = await ProvisionService.locate(storageGranted: true);
+      }
+      if (file == null) {
+        throw FileSystemException("No provision.json in ${_provisionPaths.join(" or ")}");
       }
       if (!context.mounted) return;
       final appsService = context.read<AppsService>();
-      final result = await context.read<ProvisionService>().importFile(
-            settingsService: context.read<SettingsService>(),
-            wallpaperService: context.read<WallpaperService>(),
-          );
+      final provisionService = context.read<ProvisionService>();
+      await provisionService.markTried(file);
+      final result = await provisionService.importFile(
+        file: file,
+        settingsService: context.read<SettingsService>(),
+        wallpaperService: context.read<WallpaperService>(),
+      );
       await appsService.refreshState();
       message = result.summary();
     } on FileSystemException catch (e) {

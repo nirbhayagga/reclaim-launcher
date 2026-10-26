@@ -161,7 +161,8 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
 
     private static String storagePermission() {
         // Android 13 split READ_EXTERNAL_STORAGE into per-media permissions; images are all we browse
-        // there. Fire OS 6 (API 25) and 8 (API 28) use READ_EXTERNAL_STORAGE.
+        // there. Fire OS 6 (API 25) and 7 (API 28) use READ_EXTERNAL_STORAGE. On Fire OS 8 (API 30)
+        // it only opens media files: provision.json has to be in the launcher's own files folder.
         return Build.VERSION.SDK_INT >= 33
                 ? "android.permission.READ_MEDIA_IMAGES"
                 : "android.permission.READ_EXTERNAL_STORAGE";
