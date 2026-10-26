@@ -12,6 +12,38 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 
 - **Built-in file browser.** Fire OS has no app for `ACTION_GET_CONTENT`, so upstream's wallpaper and banner pickers fail there. Both now open a D-pad file browser of `/sdcard` (and USB drives) that starts in `/sdcard/ReclaimLauncher/` when it exists. Back goes up a folder. It asks for storage access the first time; setup scripts can grant it ahead of time with `adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE`. Custom banners are stored downscaled to 640x360.
 
+### provision.json
+
+Setup scripts can preconfigure a TV by putting a file at **`/sdcard/ReclaimLauncher/provision.json`** (with any images it names next to it) and granting storage access:
+
+```sh
+adb push provision.json wallpaper.jpg /sdcard/ReclaimLauncher/
+adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE
+```
+
+The launcher imports it automatically the first time it starts and finds the file, and again whenever you choose Settings > Fire TV & Reclaim > Import provision.json.
+
+The format is the backup v1 JSON that Settings > System > Backup & restore exports, so an exported backup works as is. For hand-written files every section is optional, and:
+
+- `settings`: preference keys and values, merged into the current ones. The fork's keys are listed below.
+- `apps`: entries need only `packageName`; use `"hidden": true` to hide an app. Apps that aren't installed are skipped.
+- `categories`: if present, the home screen layout is replaced. Each category needs only `name`; `type` (`"row"`/`"grid"`) and `sort` (`"manual"`/`"alphabetical"`/`"lastUsed"`) can be names, and `"apps": [...]` lists its apps in order. Installed apps the file doesn't place go to "TV Apps"/"Non-TV Apps" (or the first category) like new installs. Without `categories`, the current layout is kept.
+- `appsCategories` may use `"category": "<name>"` instead of `categoryId`. `spacers` need only `height`.
+- `wallpaper`, `wallpaperDay`, `wallpaperNight`: an image path, absolute or relative to the provision file.
+
+```json
+{
+  "version": 1,
+  "settings": { "show_category_titles": false },
+  "apps": [ { "packageName": "com.amazon.venezia", "hidden": true } ],
+  "categories": [
+    { "name": "Favorites", "type": "row", "apps": ["org.jellyfin.androidtv", "com.disney.disneyplus"] },
+    { "name": "TV Apps", "type": "grid" }
+  ],
+  "wallpaper": "wallpaper.jpg"
+}
+```
+
 ### Builds and signing
 
 GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs on every push and pull request and keeps them as the `reclaim-launcher-apks` artifact. Pushing a `v*` tag also publishes them as a GitHub release.
