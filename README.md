@@ -106,7 +106,7 @@ To sign with your own key, add these repository secrets:
 | `KEY_ALIAS` | key alias |
 | `KEY_PASSWORD` | key password |
 
-Without them, CI signs with the runner's throwaway debug key. Those APKs install, but a later build can't be installed over them without uninstalling first.
+Without them, CI signs with the runner's throwaway debug key. Those APKs install, but a later build can't be installed over them without uninstalling first, so a `v*` tag without the secrets fails instead of publishing. A release also checks that every APK is signed with the certificate whose SHA-256 is pinned in the workflow (`RELEASE_CERT_SHA256`; `apksigner verify --print-certs` shows an APK's), so a release can't go out with the wrong key. Builds aren't obfuscated: the source is public, and stack traces in bug reports stay readable.
 
 Local build: `flutter build apk --release --split-per-abi --target-platform=android-arm,android-arm64`. A local `android/local.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` signs it; otherwise it gets the debug key.
 

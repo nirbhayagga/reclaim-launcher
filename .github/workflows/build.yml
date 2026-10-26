@@ -7,6 +7,8 @@ name: Build
 # Signing: set the repository secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and
 # KEY_PASSWORD to sign with your own key. Without them the APKs are signed with the runner's
 # throwaway debug key, which changes on every run, so they can't be installed over each other.
+# A release (v* tag) refuses to build without them, and checks that the APKs carry the certificate
+# in RELEASE_CERT_SHA256 below, so a wrong keystore can't publish an update nobody can install.
 
 on:
   push:
@@ -19,8 +21,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+permissions:
+  contents: read
+
 env:
   FLUTTER_VERSION: '3.24.5'
+  # SHA-256 of the project's release signing certificate (keytool -list -v). Public: it is in
+  # every released APK. Change it only when the key changes, which breaks in-place updates.
+  RELEASE_CERT_SHA256: '6D:04:3F:85:9E:DC:60:2B:FE:BF:44:C5:7A:A2:1D:77:51:63:83:71:35:82:AA:70:A4:78:CC:17:18:5A:B9:A0'
 
 jobs:
   test:
@@ -46,6 +54,10 @@ jobs:
       # Upstream's tests have unused imports (warnings); errors still fail the job.
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      # The fork's own code has no excuse: every info and warning fails.
+      - name: Analyze the fork's code strictly
+        run: flutter analyze --fatal-infos --fatal-warnings lib/reclaim test/reclaim
 
       - name: Test
         run: flutter test
@@ -75,6 +87,12 @@ jobs:
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME, but pubspec.yaml has $version"; exit 1; }
 
+      - name: Refuse to release without the signing key
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_KEYSTORE != 'true'
+        run: |
+          echo "::error::KEYSTORE_BASE64 is not set: a release signed with a debug key could not be installed over the previous one"
+          exit 1
+
       - name: Decode signing key
         if: env.HAS_KEYSTORE == 'true'
         env:
@@ -91,9 +109,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           [ -n "$KEYSTORE_FILE" ] || echo "::warning::No signing secrets set; APKs are signed with a throwaway debug key"
+          # Not obfuscated: the source is public, and readable stack traces in bug reports are
+          # worth more than a few hundred KB.
           flutter build apk --release --split-per-abi \
-            --target-platform=android-arm,android-arm64 \
-            --obfuscate --split-debug-info=build/symbols
+            --target-platform=android-arm,android-arm64
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/ReclaimLauncher-armeabi-v7a-release.apk
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/ReclaimLauncher-arm64-v8a-release.apk
@@ -104,6 +123,17 @@ jobs:
         if: always()
         run: rm -f android/reclaim-release.jks
 
+      - name: Check the APKs are signed with the release certificate
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for apk in dist/*.apk; do
+            got=$("$apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'a-f' 'A-F')
+            want=$(echo "$RELEASE_CERT_SHA256" | tr -d ':')
+            [ "$got" = "$want" ] || { echo "::error::$apk is signed with $got, not the release certificate $want"; exit 1; }
+            echo "$apk: release certificate"
+          done
+
       # Artifacts of private repos count against the account's small storage quota, so they're kept
       # only for releases and manual runs; other runs just check that the APKs build.
       - uses: actions/upload-artifact@v4
@@ -113,14 +143,6 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
-
-      # Only releases need symbols, to read their obfuscated stack traces.
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v')
-        with:
-          name: debug-symbols
-          path: build/symbols/
-          retention-days: 90
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
