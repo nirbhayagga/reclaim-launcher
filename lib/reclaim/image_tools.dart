@@ -35,7 +35,9 @@ import 'dart:ui' as ui;
 /// App cards decode custom banners at their stored size, so a phone photo picked as a banner
 /// would otherwise cost tens of MB of RAM per card.
 Future<void> saveDownscaledPng(File source, File target, {int maxWidth = 640, int maxHeight = 360}) async {
-  final buffer = await ui.ImmutableBuffer.fromUint8List(await source.readAsBytes());
+  // fromFilePath hands the file to the engine directly: fromUint8List would hold the whole file
+  // on the Dart heap as well as in the engine's buffer while it's decoded.
+  final buffer = await ui.ImmutableBuffer.fromFilePath(source.path);
   final descriptor = await ui.ImageDescriptor.encoded(buffer);
   final size = fitWithin(descriptor.width, descriptor.height, maxWidth, maxHeight);
   final codec = await descriptor.instantiateCodec(targetWidth: size.width, targetHeight: size.height);

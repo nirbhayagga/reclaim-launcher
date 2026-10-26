@@ -29,7 +29,6 @@ import 'package:flauncher/providers/tv_inputs_service.dart';
 import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/weather_service.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:mockito/annotations.dart';
 import 'package:flauncher/models/app.dart';
 import 'package:flauncher/models/category.dart';
@@ -41,7 +40,6 @@ import 'package:flauncher/models/category.dart';
   AppsService,
   SettingsService,
   NetworkService,
-  ImagePicker,
   NotificationsService,
   TvInputsService,
   WatchNextService,
