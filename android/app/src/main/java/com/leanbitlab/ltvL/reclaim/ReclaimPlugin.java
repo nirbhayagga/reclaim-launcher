@@ -20,6 +20,7 @@ package com.leanbitlab.ltvL.reclaim;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
@@ -38,7 +39,7 @@ import io.flutter.plugin.common.PluginRegistry;
  * Registered with one line in MainActivity.configureFlutterEngine.
  */
 public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler,
-        PluginRegistry.RequestPermissionsResultListener {
+        PluginRegistry.RequestPermissionsResultListener, PluginRegistry.NewIntentListener {
 
     static final String CHANNEL = "dev.nirb.reclaim/method";
     private static final int REQUEST_STORAGE = 0x5EC1;
@@ -72,6 +73,7 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
     public void onAttachedToActivity(ActivityPluginBinding binding) {
         activityBinding = binding;
         binding.addRequestPermissionsResultListener(this);
+        binding.addOnNewIntentListener(this);
     }
 
     @Override
@@ -88,6 +90,7 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
     public void onDetachedFromActivity() {
         if (activityBinding != null) {
             activityBinding.removeRequestPermissionsResultListener(this);
+            activityBinding.removeOnNewIntentListener(this);
             activityBinding = null;
         }
         if (pendingStorageResult != null) {
@@ -128,6 +131,24 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
         info.put("sdkInt", Build.VERSION.SDK_INT);
         info.put("packageName", appContext.getPackageName());
         return info;
+    }
+
+    // --- Home button ------------------------------------------------------------------------------
+
+    /**
+     * The launcher is singleTask, so Home (or HomeRedirect's explicit ACTION_MAIN start on Fire OS)
+     * arrives here. With window focus and not brought to front, the launcher was already in front:
+     * a Home re-press (the same test AOSP Launcher3 uses).
+     */
+    @Override
+    public boolean onNewIntent(Intent intent) {
+        if (channel == null || intent == null || !Intent.ACTION_MAIN.equals(intent.getAction())) return false;
+        Activity a = activity();
+        boolean broughtToFront = (intent.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) != 0;
+        Map<String, Object> args = new HashMap<>();
+        args.put("alreadyHome", a != null && a.hasWindowFocus() && !broughtToFront);
+        channel.invokeMethod("homePressed", args);
+        return false;
     }
 
     // --- Storage (file browser, provision.json) -------------------------------------------------

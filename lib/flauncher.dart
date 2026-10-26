@@ -32,6 +32,7 @@ import 'package:flauncher/widgets/continue_watching_row.dart';
 import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:flauncher/reclaim/reclaim_home.dart';
 
 import 'models/category.dart';
 
@@ -72,7 +73,7 @@ class _FLauncherState extends State<FLauncher> {
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: FocusAwareAppBar(key: _appBarKey),
-              body: Padding(
+              body: ReclaimHomeShell(child: Padding( // Reclaim fork: Home button handling
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Consumer<AppsService>(
                   builder: (context, appsService, _) {
@@ -110,7 +111,7 @@ class _FLauncherState extends State<FLauncher> {
                     }
                   }
                 )
-              )
+              ))
             )
           )
         ]

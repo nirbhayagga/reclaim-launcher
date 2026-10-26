@@ -11,6 +11,7 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 ### Fire OS additions
 
 - **Built-in file browser.** Fire OS has no app for `ACTION_GET_CONTENT`, so upstream's wallpaper and banner pickers fail there. Both now open a D-pad file browser of `/sdcard` (and USB drives) that starts in `/sdcard/ReclaimLauncher/` when it exists. Back goes up a folder. It asks for storage access the first time; setup scripts can grant it ahead of time with `adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE`. Custom banners are stored downscaled to 640x360.
+- **Home button.** Pressing Home on the home screen closes any open panel, scrolls every row back to the start and focuses the first card. Pressing Home in another app returns to the launcher as you left it.
 
 ### provision.json
 
@@ -23,7 +24,7 @@ adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_ST
 
 The launcher imports it automatically the first time it starts and finds the file, and again whenever you choose Settings > Fire TV & Reclaim > Import provision.json.
 
-The format is the backup v1 JSON that Settings > System > Backup & restore exports, so an exported backup works as is. For hand-written files every section is optional, and:
+The format is the backup v1 JSON that Settings > System > Backup & Restore exports, so an exported backup works as is. For hand-written files every section is optional, and:
 
 - `settings`: preference keys and values, merged into the current ones. The fork's keys are listed below.
 - `apps`: entries need only `packageName`; use `"hidden": true` to hide an app. Apps that aren't installed are skipped.

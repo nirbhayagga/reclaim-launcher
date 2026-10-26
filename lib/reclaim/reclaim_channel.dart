@@ -75,4 +75,19 @@ class ReclaimChannel {
 
   /// Shows the system permission dialog if needed. Resolves to whether access is granted.
   Future<bool> requestStoragePermission() async => await _invoke<bool>('requestStoragePermission') ?? false;
+
+  /// Called when the launcher activity receives a new MAIN intent: the Home button (or Fire OS
+  /// HomeRedirect) while it is running. [alreadyHome] is true when the launcher had window focus,
+  /// i.e. Home was pressed on the home screen itself rather than in another app.
+  static void setHomePressedHandler(void Function(bool alreadyHome)? handler) {
+    _channel.setMethodCallHandler(handler == null
+        ? null
+        : (call) async {
+            if (call.method == 'homePressed') {
+              final args = call.arguments is Map ? call.arguments as Map : const {};
+              handler(args['alreadyHome'] == true);
+            }
+            return null;
+          });
+  }
 }

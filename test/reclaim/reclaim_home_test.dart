@@ -1,0 +1,86 @@
+import 'package:flauncher/reclaim/reclaim_channel.dart';
+import 'package:flauncher/reclaim/reclaim_home.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> _homePressed(WidgetTester tester, {required bool alreadyHome}) async {
+  const codec = StandardMethodCodec();
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    'dev.nirb.reclaim/method',
+    codec.encodeMethodCall(MethodCall('homePressed', {'alreadyHome': alreadyHome})),
+    (_) {},
+  );
+  await tester.pumpAndSettle();
+}
+
+Widget _card(String id) => Padding(
+      padding: const EdgeInsets.all(8),
+      child: SizedBox(
+        width: 120,
+        height: 60,
+        child: TextButton(key: Key(id), onPressed: () {}, child: Text(id)),
+      ),
+    );
+
+Widget _home() => MaterialApp(
+      navigatorKey: reclaimNavigatorKey,
+      home: Scaffold(
+        body: ReclaimHomeShell(
+          child: SingleChildScrollView(
+            key: const Key('vertical'),
+            child: Column(children: [
+              for (var row = 0; row < 8; row++)
+                SizedBox(
+                  height: 90,
+                  child: ListView(
+                    key: Key('row$row'),
+                    scrollDirection: Axis.horizontal,
+                    children: [for (var i = 0; i < 12; i++) _card('r${row}c$i')],
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+ScrollPosition _position(WidgetTester tester, String key) =>
+    tester.state<ScrollableState>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Scrollable)).first).position;
+
+void main() {
+  testWidgets('Home on the home screen closes dialogs, scrolls back and focuses the first card', (tester) async {
+    await tester.pumpWidget(_home());
+    _position(tester, 'row0').jumpTo(600);
+    _position(tester, 'vertical').jumpTo(200);
+    await tester.pumpAndSettle();
+    Focus.of(tester.element(find.text('r4c2'))).requestFocus();
+    showDialog(context: tester.element(find.text('r4c2')), builder: (_) => const AlertDialog(title: Text('panel')));
+    await tester.pumpAndSettle();
+    expect(find.text('panel'), findsOneWidget);
+
+    await _homePressed(tester, alreadyHome: true);
+
+    expect(find.text('panel'), findsNothing);
+    expect(_position(tester, 'vertical').pixels, 0);
+    expect(_position(tester, 'row0').pixels, 0);
+    expect(Focus.of(tester.element(find.text('r0c0'))).hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('Home from another app only closes dialogs', (tester) async {
+    await tester.pumpWidget(_home());
+    _position(tester, 'vertical').jumpTo(200);
+    await tester.pumpAndSettle();
+    Focus.of(tester.element(find.text('r3c1'))).requestFocus();
+    showDialog(context: tester.element(find.text('r3c1')), builder: (_) => const AlertDialog(title: Text('panel')));
+    await tester.pumpAndSettle();
+    final scrolled = _position(tester, 'vertical').pixels;
+    expect(scrolled, greaterThan(0));
+
+    await _homePressed(tester, alreadyHome: false);
+
+    expect(find.text('panel'), findsNothing);
+    expect(_position(tester, 'vertical').pixels, scrolled);
+    expect(Focus.of(tester.element(find.text('r3c1'))).hasPrimaryFocus, isTrue);
+  });
+}
