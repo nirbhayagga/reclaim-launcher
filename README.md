@@ -8,6 +8,23 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 - Flutter 3.24.5, min SDK 21
 - License: GPL-3.0-or-later, same as upstream (see [LICENSE](LICENSE)). Upstream copyright notices are kept in every file.
 
+### Builds and signing
+
+GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs on every push and pull request and keeps them as the `reclaim-launcher-apks` artifact. Pushing a `v*` tag also publishes them as a GitHub release.
+
+To sign with your own key, add these repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `KEYSTORE_BASE64` | the keystore file, base64-encoded (`base64 -w0 release.jks`) |
+| `KEYSTORE_PASSWORD` | keystore password |
+| `KEY_ALIAS` | key alias |
+| `KEY_PASSWORD` | key password |
+
+Without them, CI signs with the runner's throwaway debug key. Those APKs install, but a later build can't be installed over them without uninstalling first.
+
+Local build: `flutter build apk --release --split-per-abi --target-platform=android-arm,android-arm64`. A local `android/local.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` signs it; otherwise it gets the debug key.
+
 The rest of this README, from "LTvLauncher" on, is upstream's.
 
 ---

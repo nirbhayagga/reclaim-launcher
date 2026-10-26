@@ -103,9 +103,8 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (hasKeystore) {
-                signingConfig signingConfigs.release
-            }
+            // Reclaim: fall back to debug signing so CI builds without secrets are installable.
+            signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
             ndk {
                 abiFilters 'armeabi-v7a', 'arm64-v8a'
             }
