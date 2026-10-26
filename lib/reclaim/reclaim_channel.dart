@@ -86,6 +86,19 @@ class ReclaimChannel {
   Future<bool> openSettingsShortcut(String key) async =>
       await _invoke<bool>('openSettingsShortcut', key) ?? false;
 
+  /// Passthrough (HDMI etc.) inputs: `[{id, type, label, customLabel, parentId, hidden}]`.
+  Future<List<Map<String, dynamic>>> getInputs() async {
+    final list = await _invoke<List<dynamic>>('getInputs');
+    return [for (final item in list ?? const []) (item as Map).cast<String, dynamic>()];
+  }
+
+  /// Switches to input [id]. [method] is `auto` or a single strategy; null uses the saved setting.
+  /// Resolves to the strategy that started an activity, or null if none did.
+  Future<String?> switchInput(String id, {String? method}) async {
+    final result = await _invoke<Map<dynamic, dynamic>>('switchInput', {'id': id, 'method': method});
+    return result?['ok'] == true ? result!['strategy'] as String? : null;
+  }
+
   /// Called when the launcher activity receives a new MAIN intent: the Home button (or Fire OS
   /// HomeRedirect) while it is running. [alreadyHome] is true when the launcher had window focus,
   /// i.e. Home was pressed on the home screen itself rather than in another app.

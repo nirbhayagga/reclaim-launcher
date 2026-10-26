@@ -25,6 +25,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'inputs.dart';
 import 'provision_service.dart';
 import 'reclaim_channel.dart';
 import 'reclaim_settings.dart';
@@ -39,6 +40,7 @@ List<SingleChildWidget> reclaimProviders(FLauncherDatabase database, SharedPrefe
             settingsService: context.read<SettingsService>(), isFireOs: ReclaimDevice.isFireOs),
       ),
       ChangeNotifierProvider<ReclaimShortcutsService>(create: (_) => ReclaimShortcutsService()),
+      ChangeNotifierProvider<ReclaimInputsService>(create: (_) => ReclaimInputsService()),
       Provider<ProvisionService>(
         create: (context) => ProvisionService(database, context.read<BackupService>(), prefs),
       ),

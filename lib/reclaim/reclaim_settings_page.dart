@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'amazon_apps.dart';
+import 'inputs.dart';
 import 'provision_service.dart';
 import 'reclaim_channel.dart';
 import 'reclaim_settings.dart';
@@ -99,6 +100,7 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
                   },
                 ),
                 ..._homeScreenSection(context, theme, small),
+                ..._inputsSection(context, theme, small),
                 ..._systemSettingsSection(context, theme),
                 if (ReclaimDevice.isFireOs) ..._fireOsSection(context, theme, small),
               ],
@@ -136,6 +138,79 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
         ),
       ],
     ];
+  }
+
+  List<Widget> _inputsSection(BuildContext context, ThemeData theme, TextStyle? small) {
+    final settings = context.watch<ReclaimSettings?>();
+    final inputs = context.watch<ReclaimInputsService?>();
+    if (settings == null || inputs == null) return const [];
+    final hidden = settings.hiddenInputs;
+    final entries = inputEntries(inputs.inputs, names: settings.inputNames);
+    return [
+      _section(theme, "HDMI inputs"),
+      RoundedSwitchListTile(
+        value: settings.inputsRow,
+        onChanged: settings.setInputsRow,
+        title: Text("Inputs row", style: theme.textTheme.bodyMedium),
+        secondary: const Icon(Icons.settings_input_hdmi),
+      ),
+      if (settings.inputsRow)
+        FocusableSettingsTile(
+          leading: const Icon(Icons.vertical_align_center),
+          title: Text("Row position", style: theme.textTheme.bodyMedium),
+          trailing: Text(rowPositionLabel(settings.inputsRowOrder), style: small),
+          onPressed: () => _chooseRowPosition(context, settings.inputsRowOrder, settings.setInputsRowOrder),
+        ),
+      for (final entry in entries)
+        FocusableSettingsTile(
+          leading: Icon(entry.input.icon, color: hidden.contains(entry.input.id) ? Colors.white38 : null),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(entry.name, style: theme.textTheme.bodyMedium),
+              Text([entry.input.label, if (entry.device.isNotEmpty) entry.device].join(" · "), style: small),
+            ],
+          ),
+          trailing: Text(hidden.contains(entry.input.id) ? "Hidden" : "", style: small),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => _InputDialog(entry: entry, settings: settings, inputs: inputs),
+          ),
+        ),
+      if (inputs.loaded && entries.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text("No HDMI inputs found. Fire TV sticks have none.", style: small),
+        ),
+      if (entries.isNotEmpty)
+        FocusableSettingsTile(
+          leading: const Icon(Icons.swap_horiz),
+          title: Text("Switching method", style: theme.textTheme.bodyMedium),
+          trailing: Text(inputSwitchMethodLabel(settings.inputSwitchMethod), style: small),
+          onPressed: () => _chooseSwitchMethod(context, settings),
+        ),
+    ];
+  }
+
+  Future<void> _chooseSwitchMethod(BuildContext context, ReclaimSettings settings) async {
+    final current = settings.inputSwitchMethod;
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text("Switching method"),
+        children: [
+          for (final method in ReclaimSettings.inputSwitchMethods)
+            ListTile(
+              autofocus: method == current,
+              leading: Icon(method == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text(inputSwitchMethodLabel(method)),
+              subtitle: Text(inputSwitchMethodDescription(method)),
+              onTap: () => Navigator.of(dialogContext).pop(method),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) await settings.setInputSwitchMethod(chosen);
   }
 
   List<Widget> _systemSettingsSection(BuildContext context, ThemeData theme) {
@@ -323,4 +398,101 @@ class ReclaimFireOsHomeInfo extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       );
+}
+
+String inputSwitchMethodLabel(String method) => switch (method) {
+      'amazon_player' => "Fire OS input player",
+      'tunenow' => "tvinput://tunenow",
+      'tunenow_inputId' => "tunenow, inputId only",
+      'tunenow_input_id' => "tunenow, input_id only",
+      'passthrough' => "Standard intent",
+      _ => "Automatic",
+    };
+
+String inputSwitchMethodDescription(String method) => switch (method) {
+      'amazon_player' => "Amazon's PassthroughPlayerActivity with the input's channel URI",
+      'tunenow' => "tvinput://tunenow with both inputId and input_id",
+      'tunenow_inputId' => "tvinput://tunenow?inputId=<id>",
+      'tunenow_input_id' => "tvinput://tunenow?input_id=<id>",
+      'passthrough' => "VIEW of the passthrough channel URI (stock Android TV)",
+      _ => "Fire OS input player, then tunenow, then the standard intent",
+    };
+
+/// Rename, hide or try an input.
+class _InputDialog extends StatefulWidget {
+  final InputEntry entry;
+  final ReclaimSettings settings;
+  final ReclaimInputsService inputs;
+
+  const _InputDialog({required this.entry, required this.settings, required this.inputs});
+
+  @override
+  State<_InputDialog> createState() => _InputDialogState();
+}
+
+class _InputDialogState extends State<_InputDialog> {
+  late final TextEditingController _name =
+      TextEditingController(text: widget.settings.inputNames[widget.entry.input.id] ?? '');
+  late bool _shown = !widget.settings.hiddenInputs.contains(widget.entry.input.id);
+  String? _tested;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final id = widget.entry.input.id;
+    await widget.settings.setInputName(id, _name.text);
+    await widget.settings.setInputHidden(id, !_shown);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final input = widget.entry.input;
+    return AlertDialog(
+      title: Text(widget.entry.name),
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _name,
+              decoration: InputDecoration(labelText: "Name", hintText: displayName(input, const {})),
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => _save(),
+            ),
+            CheckboxListTile(
+              autofocus: true,
+              contentPadding: EdgeInsets.zero,
+              value: _shown,
+              title: const Text("Show on the home screen"),
+              onChanged: (value) => setState(() => _shown = value ?? true),
+            ),
+            Text(input.id, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white38)),
+            if (_tested != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_tested!, style: Theme.of(context).textTheme.bodySmall),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            final strategy = await widget.inputs.switchTo(input, method: widget.settings.inputSwitchMethod);
+            if (mounted) setState(() => _tested = strategy == null ? "No method could switch" : "Started with $strategy");
+          },
+          child: const Text("Switch now"),
+        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
+        TextButton(onPressed: _save, child: const Text("Save")),
+      ],
+    );
+  }
 }

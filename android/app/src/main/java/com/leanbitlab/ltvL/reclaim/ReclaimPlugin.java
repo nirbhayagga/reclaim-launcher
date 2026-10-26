@@ -118,6 +118,9 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
                 case "requestStoragePermission" -> requestStoragePermission(result);
                 case "getSettingsShortcuts" -> result.success(ReclaimShortcuts.available(context()));
                 case "openSettingsShortcut" -> result.success(ReclaimShortcuts.open(context(), call.arguments()));
+                case "getInputs" -> result.success(ReclaimInputs.list(context()));
+                case "switchInput" -> result.success(
+                        ReclaimInputs.switchTo(context(), call.argument("id"), call.argument("method")));
                 default -> result.notImplemented();
             }
         } catch (Exception e) {

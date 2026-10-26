@@ -20,6 +20,7 @@ import 'package:flauncher/widgets/settings/settings_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'inputs.dart';
 import 'reclaim_card.dart';
 import 'reclaim_settings.dart';
 import 'reclaim_settings_page.dart';
@@ -57,7 +58,15 @@ class ReclaimHomeRows {
   factory ReclaimHomeRows.of(BuildContext context) {
     final settings = context.watch<ReclaimSettings?>();
     final shortcuts = context.watch<ReclaimShortcutsService?>();
+    final inputs = context.watch<ReclaimInputsService?>();
     final rows = <ReclaimHomeRow>[];
+    if (settings != null && inputs != null && settings.inputsRow) {
+      final entries = inputEntries(inputs.inputs, names: settings.inputNames, hidden: settings.hiddenInputs);
+      if (entries.isNotEmpty) {
+        rows.add(ReclaimHomeRow('inputs', settings.inputsRowOrder,
+            (first) => InputsRow(key: const Key('reclaim_inputs_row'), entries: entries, isFirstSection: first)));
+      }
+    }
     if (settings != null && shortcuts != null && settings.shortcutsRow) {
       final items = shortcuts.pick(settings.shortcutsRowItems);
       if (items.isNotEmpty) {
@@ -111,6 +120,32 @@ class SettingsShortcutsRow extends StatelessWidget {
               label: shortcut.label,
               handleUpNavigationToSettings: isFirstSection,
               onPressed: () => context.read<ReclaimShortcutsService>().open(shortcut),
+              onMenu: () => openReclaimSettings(context),
+            ),
+        ],
+      );
+}
+
+class InputsRow extends StatelessWidget {
+  final List<InputEntry> entries;
+  final bool isFirstSection;
+
+  const InputsRow({super.key, required this.entries, this.isFirstSection = false});
+
+  @override
+  Widget build(BuildContext context) => ReclaimRow(
+        title: 'Inputs',
+        cards: [
+          for (final entry in entries)
+            ReclaimCard(
+              key: ValueKey('input_${entry.input.id}'),
+              icon: entry.input.icon,
+              label: entry.name,
+              subtitle: entry.device,
+              handleUpNavigationToSettings: isFirstSection,
+              onPressed: () => context
+                  .read<ReclaimInputsService>()
+                  .switchTo(entry.input, method: context.read<ReclaimSettings?>()?.inputSwitchMethod),
               onMenu: () => openReclaimSettings(context),
             ),
         ],

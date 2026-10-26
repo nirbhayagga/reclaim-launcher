@@ -15,6 +15,7 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 - **No launcher nags on Fire OS.** Fire OS can't change the default launcher and never binds third-party accessibility services, so the "set as default launcher" and Home Button Fix settings are hidden there, and Back on the home screen no longer exits (Fire OS reaches the launcher through firetv-reclaim's HomeRedirect).
 - **Amazon system apps hidden.** On Fire OS the stock home screen, setup, tutorial, OTA, support and ad packages are hidden the first time they show up. Unhiding one sticks. Settings, Appstore, Prime Video and other user-facing Amazon apps stay visible. Settings > Fire TV & Reclaim > Hide Amazon system apps hides them all again.
 - **System settings row.** A home row of shortcuts into the system settings (network, display, sound, apps, Bluetooth, developer options, about, ...), on by default on Fire OS. Only shortcuts whose standard `android.settings.*` intent resolves on the device are offered, with the main settings screen as fallback. Settings > Fire TV & Reclaim chooses the shortcuts and the row position and lists every available shortcut. Long-press a card to get there.
+- **HDMI inputs row.** On TVs, a home row with a card per HDMI port from `TvInputManager` (HDMI 1, 2, 3, ...), on by default on Fire OS and absent on sticks. An HDMI-CEC device behind a port shows under its name. Inputs can be renamed and hidden in Settings > Fire TV & Reclaim. Fire TV Edition TVs don't switch reliably with the standard passthrough intent, so switching tries, in order: Fire OS's input player (`com.amazon.tv.inputpreference.service/com.amazon.tv.inputpreference.player.PassthroughPlayerActivity` with the passthrough channel URI), then `tvinput://tunenow?inputId=<id>&input_id=<id>`, then the standard `VIEW` of the passthrough URI. A strategy that throws `ActivityNotFoundException` or `SecurityException` falls through to the next. `adb logcat -s ReclaimInputs` shows which one started; if the wrong one "works" on your TV, pick one under Switching method. Upstream's inputs panel in the status bar uses the same chain.
 
 ### provision.json
 
@@ -55,6 +56,11 @@ The fork's own settings, usable in `settings`:
 | `reclaim_shortcuts_row` | bool | true on Fire OS | show the system settings row |
 | `reclaim_shortcuts_row_order` | int | 999 (bottom) | home section index the row goes before |
 | `reclaim_shortcuts_row_items` | string list | settings, network, display, sound, apps, bluetooth, developer, about | shortcuts in the row; also `screensaver`, `date`, `language`, `accessibility`, `storage` |
+| `reclaim_inputs_row` | bool | true on Fire OS | show the HDMI inputs row (only when the TV has inputs) |
+| `reclaim_inputs_row_order` | int | 999 (bottom) | home section index the row goes before |
+| `reclaim_input_names` | string list | | `<input id>=<name>` entries |
+| `reclaim_inputs_hidden` | string list | | input ids left out of the row |
+| `reclaim_input_switch_method` | string | `auto` | `auto`, `amazon_player`, `tunenow`, `tunenow_inputId`, `tunenow_input_id` or `passthrough` |
 | `reclaim_amazon_hidden_seen` | string list | | Amazon packages already hidden once (not hidden again) |
 
 ### Builds and signing

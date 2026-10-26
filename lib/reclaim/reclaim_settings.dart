@@ -27,6 +27,16 @@ class ReclaimSettings extends ChangeNotifier {
   static const shortcutsRowOrderKey = 'reclaim_shortcuts_row_order';
   static const shortcutsRowItemsKey = 'reclaim_shortcuts_row_items';
   static const amazonHiddenSeenKey = 'reclaim_amazon_hidden_seen';
+  static const inputsRowKey = 'reclaim_inputs_row';
+  static const inputsRowOrderKey = 'reclaim_inputs_row_order';
+  static const inputNamesKey = 'reclaim_input_names';
+  static const inputsHiddenKey = 'reclaim_inputs_hidden';
+  static const inputSwitchMethodKey = 'reclaim_input_switch_method';
+
+  /// Input switching strategies (see ReclaimInputs.java). `auto` tries the first three in order.
+  static const List<String> inputSwitchMethods = [
+    'auto', 'amazon_player', 'tunenow', 'tunenow_inputId', 'tunenow_input_id', 'passthrough',
+  ];
 
   /// Row positions are section indexes, like Continue Watching's; anything past the last section
   /// puts the row at the bottom.
@@ -64,6 +74,42 @@ class ReclaimSettings extends ChangeNotifier {
   Future<void> setShortcutsRowOrder(int value) => _set(() => _prefs.setInt(shortcutsRowOrderKey, value));
   Future<void> setShortcutsRowItems(List<String> keys) =>
       _set(() => _prefs.setStringList(shortcutsRowItemsKey, keys));
+
+  /// The HDMI inputs row. On by default on Fire OS; only shown when the TV has inputs.
+  bool get inputsRow => _prefs.getBool(inputsRowKey) ?? _isFireOs;
+  int get inputsRowOrder => _prefs.getInt(inputsRowOrderKey) ?? bottom;
+
+  Future<void> setInputsRow(bool value) => _set(() => _prefs.setBool(inputsRowKey, value));
+  Future<void> setInputsRowOrder(int value) => _set(() => _prefs.setInt(inputsRowOrderKey, value));
+
+  /// Names given to inputs, by input id. Stored as `id=name` entries (input ids have no `=`).
+  Map<String, String> get inputNames => {
+        for (final entry in _prefs.getStringList(inputNamesKey) ?? const <String>[])
+          if (entry.indexOf('=') > 0) entry.substring(0, entry.indexOf('=')): entry.substring(entry.indexOf('=') + 1)
+      };
+
+  /// Renames input [id]; an empty [name] restores the system label.
+  Future<void> setInputName(String id, String name) {
+    final names = inputNames;
+    name.trim().isEmpty ? names.remove(id) : names[id] = name.trim().replaceAll('\n', ' ');
+    return _set(() => _prefs.setStringList(inputNamesKey, [for (final e in names.entries) '${e.key}=${e.value}']));
+  }
+
+  Set<String> get hiddenInputs => (_prefs.getStringList(inputsHiddenKey) ?? const []).toSet();
+
+  Future<void> setInputHidden(String id, bool hidden) {
+    final ids = hiddenInputs;
+    hidden ? ids.add(id) : ids.remove(id);
+    return _set(() => _prefs.setStringList(inputsHiddenKey, ids.toList()..sort()));
+  }
+
+  String get inputSwitchMethod {
+    final method = _prefs.getString(inputSwitchMethodKey);
+    return inputSwitchMethods.contains(method) ? method! : 'auto';
+  }
+
+  Future<void> setInputSwitchMethod(String method) =>
+      _set(() => _prefs.setString(inputSwitchMethodKey, method));
 
   /// Amazon system apps already hidden once, so unhiding one sticks.
   Set<String> get amazonHiddenSeen => (_prefs.getStringList(amazonHiddenSeenKey) ?? const []).toSet();

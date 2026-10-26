@@ -79,6 +79,7 @@ class _ReclaimCardState extends State<ReclaimCard> {
     final accent = settings?.accentColor ?? Theme.of(context).colorScheme.primary;
     final highlighted = _focused && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     final radius = BorderRadius.circular(8);
+    final hasSubtitle = widget.subtitle != null && widget.subtitle!.isNotEmpty;
 
     return FocusKeyboardListener(
       onPressed: (key) {
@@ -133,8 +134,8 @@ class _ReclaimCardState extends State<ReclaimCard> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(widget.icon, size: 24, color: highlighted ? Colors.white : Colors.white70),
-                const SizedBox(height: 6),
+                Icon(widget.icon, size: hasSubtitle ? 20 : 24, color: highlighted ? Colors.white : Colors.white70),
+                SizedBox(height: hasSubtitle ? 3 : 6),
                 Text(
                   widget.label,
                   maxLines: 1,
@@ -144,7 +145,7 @@ class _ReclaimCardState extends State<ReclaimCard> {
                         fontWeight: FontWeight.w600,
                       ),
                 ),
-                if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
+                if (hasSubtitle)
                   Text(
                     widget.subtitle!,
                     maxLines: 1,

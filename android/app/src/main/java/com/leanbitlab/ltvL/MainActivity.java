@@ -1173,15 +1173,8 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean launchTvInput(String inputId) {
-        try {
-            Uri uri = TvContract.buildChannelUriForPassthroughInput(inputId);
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setData(uri);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            return tryStartActivity(intent);
-        } catch (Exception e) {
-            return false;
-        }
+        // Reclaim: Fire OS's input player first, then the standard passthrough intent (ReclaimInputs).
+        return com.leanbitlab.ltvL.reclaim.ReclaimInputs.launch(this, inputId);
     }
 
     private boolean checkNotificationListenerPermission() {
