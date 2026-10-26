@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
+import 'package:flauncher/database.dart';
 import 'package:flauncher/models/app.dart';
+import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/reclaim/amazon_apps.dart';
 import 'package:flauncher/reclaim/reclaim_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +70,59 @@ void main() {
       apps[1].hidden = false;
       expect(await hideAmazonSystemApps(appsService, settings, ignoreSeen: true), 2);
       expect(apps[2].hidden, isFalse);
+    });
+  });
+
+  group('AppsService package events', () {
+    const home = 'com.amazon.tv.launcher';
+    const jellyfin = 'org.jellyfin.androidtv';
+    late MockFLauncherChannel channel;
+    late MockFLauncherDatabase database;
+
+    Map<String, dynamic> info(String packageName, String name) =>
+        {'packageName': packageName, 'name': name, 'version': '1', 'sideloaded': false};
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      channel = MockFLauncherChannel();
+      database = MockFLauncherDatabase();
+    });
+
+    test('keep a hidden app out of its categories when its package changes', () async {
+      final category = fakeCategory(name: 'TV Apps');
+      when(channel.getApplications()).thenAnswer((_) async => [info(home, 'Home'), info(jellyfin, 'Jellyfin')]);
+      when(channel.getApplicationIcon(any)).thenAnswer((_) async => Uint8List(0));
+      when(channel.getApplicationBanner(any)).thenAnswer((_) async => Uint8List(0));
+      when(database.getApplications()).thenAnswer((_) async => [
+            fakeApp(packageName: home, name: 'Home', hidden: true),
+            fakeApp(packageName: jellyfin, name: 'Jellyfin'),
+          ]);
+      when(database.getAppsCategories()).thenAnswer((_) async => [
+            AppCategory(categoryId: category.id, appPackageName: home, order: 0),
+            AppCategory(categoryId: category.id, appPackageName: jellyfin, order: 1),
+          ]);
+      when(database.getCategories()).thenAnswer((_) async => [category]);
+      when(database.getLauncherSpacers()).thenAnswer((_) async => []);
+      when(database.transaction(any)).thenAnswer((invocation) => invocation.positionalArguments[0]());
+      when(database.persistApps(any)).thenAnswer((_) async {});
+      when(database.wasCreated).thenReturn(false);
+
+      final appsService = AppsService(channel, database);
+      while (!appsService.initialized) {
+        await Future.delayed(const Duration(milliseconds: 10));
+      }
+      final emit = verify(channel.addAppsChangedListener(captureAny)).captured.single
+          as void Function(Map<String, dynamic>);
+      List<String> shown() => [for (final app in appsService.categories.single.applications) app.name];
+      expect(shown(), ['Jellyfin']);
+
+      // Fire OS reports changes to its own packages often, sometimes under another activity label.
+      emit({'action': 'PACKAGE_CHANGED', 'activityInfo': info(home, 'AmazonSettings')});
+      emit({'action': 'PACKAGES_AVAILABLE', 'activitiesInfo': [info(home, 'Home'), info(jellyfin, 'Jellyfin 2')]});
+      await pumpEventQueue();
+
+      expect(shown(), ['Jellyfin 2']);
+      expect(appsService.getApp(home)!.hidden, isTrue);
     });
   });
 }

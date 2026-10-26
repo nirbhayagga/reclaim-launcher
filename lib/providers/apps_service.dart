@@ -131,7 +131,8 @@ class AppsService extends ChangeNotifier {
                 int index = category.applications.indexOf(existingApp);
                 if (index != -1) {
                   category.applications[index] = newApp;
-                } else {
+                } else if (!newApp.hidden) {
+                  // Reclaim: a hidden app isn't in its categories; don't bring it back.
                   category.applications.add(newApp);
                 }
               }
@@ -165,7 +166,8 @@ class AppsService extends ChangeNotifier {
                   int index = category.applications.indexOf(existingApp);
                   if (index != -1) {
                     category.applications[index] = newApp;
-                  } else {
+                  } else if (!newApp.hidden) {
+                    // Reclaim: a hidden app isn't in its categories; don't bring it back.
                     category.applications.add(newApp);
                   }
                 }
