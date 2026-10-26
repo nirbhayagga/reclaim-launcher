@@ -1,4 +1,23 @@
-# Changes from the original
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First release of Reclaim Launcher, a fork of LTvLauncher for Fire TV Edition TVs and Fire TV sticks.
+
+- A D-pad file browser for wallpapers and banners, since Fire OS has no file picker.
+- Home on the home screen returns to the first card. No default-launcher or Home Button Fix nags on Fire OS.
+- Amazon's system apps and the launcher's own tile are hidden, and hidden apps stay hidden when their package changes.
+- Rows of system settings shortcuts and HDMI inputs. Inputs open through Fire OS's player where allowed, else the launcher's own full-screen TvView player.
+- `/sdcard/ReclaimLauncher/provision.json` preconfigures a TV from setup scripts.
+- Less memory: the wallpaper is decoded at screen size and dropped in the background, and the image cache is smaller.
+- Per-ABI release APKs, signed with the project's key, from GitHub Actions.
+- Reclaim icon and banner; application ID `dev.nirb.reclaim.launcher`, so it installs next to LTvLauncher.
+
+# Upstream changelog
+
+LTvLauncher's and FLauncher's changes, from before the fork:
+
+## Changes from the original
 
 ### Features
 * Allow users to customize the date widget format, making it possible to display the [date, time](https://pub.dev/documentation/intl/latest/intl/DateFormat-class.html), and any arbitrary text, or to hide it completely.

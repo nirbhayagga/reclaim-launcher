@@ -81,7 +81,7 @@ Fire TV Edition TVs have 1.5 GB of RAM shared with the TV itself, and Fire OS ki
 
 ### Builds and signing
 
-GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs (`armeabi-v7a` for Fire TV, `arm64-v8a` for other 64-bit TVs) on every push and pull request and keeps them as the `reclaim-launcher-apks` artifact. Pushing a `v*` tag also publishes them as a GitHub release. No universal APK is built: it would carry both ABIs' native code.
+GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs (`armeabi-v7a` for Fire TV, `arm64-v8a` for other 64-bit TVs) on every push and pull request. The APKs are kept as the `reclaim-launcher-apks` artifact only for tags and manual runs (Actions > Build > Run workflow), to save storage. Pushing a `v*` tag matching `version` in `pubspec.yaml` publishes them as a GitHub release, with the tag's section of [CHANGELOG.md](CHANGELOG.md) as its notes. No universal APK is built: it would carry both ABIs' native code.
 
 To sign with your own key, add these repository secrets:
 
