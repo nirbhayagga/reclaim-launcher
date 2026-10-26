@@ -12,28 +12,51 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../mocks.dart';
 import '../mocks.mocks.dart';
 
+const _self = 'dev.nirb.reclaim.launcher';
+
 void main() {
   test('isAmazonSystemApp matches the list and the dummy prefix only', () {
-    expect(isAmazonSystemApp('com.amazon.tv.launcher'), isTrue);
-    expect(isAmazonSystemApp('com.amazon.dummy.netflix'), isTrue);
+    for (final packageName in [
+      'com.amazon.tv.launcher',
+      'com.amazon.ftv.profilepicker',
+      'com.amazon.ssm',
+      'com.amazon.vizzini.ftvcds',
+      'com.amazon.tv.localgallery',
+      'com.amazon.ftv.screensaver',
+      'com.amazon.dummy.netflix',
+    ]) {
+      expect(isAmazonSystemApp(packageName), isTrue, reason: packageName);
+    }
     expect(isAmazonSystemApp('com.amazon.tv.settings.v2'), isFalse);
     expect(isAmazonSystemApp('com.amazon.venezia'), isFalse);
     expect(isAmazonSystemApp('com.amazon.avod'), isFalse);
     expect(isAmazonSystemApp('com.google.android.youtube.tv'), isFalse);
+    expect(isAmazonSystemApp(_self), isFalse);
   });
 
-  test('amazonAppsToHide skips hidden, seen and non-Amazon apps', () {
+  test('isAutoHiddenApp is the launcher itself everywhere and Amazon system apps on Fire OS', () {
+    expect(isAutoHiddenApp(_self, ownPackage: _self), isTrue);
+    expect(isAutoHiddenApp(_self, ownPackage: _self, fireOs: false), isTrue);
+    expect(isAutoHiddenApp('com.amazon.ssm', ownPackage: _self), isTrue);
+    expect(isAutoHiddenApp('com.amazon.ssm', ownPackage: _self, fireOs: false), isFalse);
+    expect(isAutoHiddenApp('com.leanbitlab.ltvL', ownPackage: _self), isFalse);
+  });
+
+  test('appsToAutoHide skips hidden, seen and other apps', () {
     final apps = [
       fakeApp(packageName: 'com.amazon.tv.launcher'),
       fakeApp(packageName: 'com.amazon.tv.oobe', hidden: true),
       fakeApp(packageName: 'com.amazon.vizzini'),
       fakeApp(packageName: 'org.jellyfin.androidtv'),
+      fakeApp(packageName: _self),
     ];
-    final result = amazonAppsToHide(apps, {'com.amazon.vizzini'});
-    expect(result.map((app) => app.packageName), ['com.amazon.tv.launcher']);
+    final result = appsToAutoHide(apps, {'com.amazon.vizzini'}, ownPackage: _self);
+    expect(result.map((app) => app.packageName), ['com.amazon.tv.launcher', _self]);
+    final offFireOs = appsToAutoHide(apps, {}, ownPackage: _self, fireOs: false);
+    expect(offFireOs.map((app) => app.packageName), [_self]);
   });
 
-  group('hideAmazonSystemApps', () {
+  group('autoHideApps', () {
     late MockAppsService appsService;
     late ReclaimSettings settings;
     late List<App> apps;
@@ -45,6 +68,7 @@ void main() {
         fakeApp(packageName: 'com.amazon.tv.launcher'),
         fakeApp(packageName: 'com.amazon.tv.oobe', hidden: true),
         fakeApp(packageName: 'com.amazon.tv.settings.v2'),
+        fakeApp(packageName: _self),
       ];
       appsService = MockAppsService();
       when(appsService.applications).thenAnswer((_) => apps);
@@ -53,22 +77,30 @@ void main() {
       });
     });
 
-    test('hides once and remembers every hidden Amazon app', () async {
-      expect(await hideAmazonSystemApps(appsService, settings), 1);
+    test('hides once and remembers every hidden app', () async {
+      expect(await autoHideApps(appsService, settings, ownPackage: _self), 2);
       verify(appsService.hideApplication(apps[0])).called(1);
-      expect(settings.amazonHiddenSeen, {'com.amazon.tv.launcher', 'com.amazon.tv.oobe'});
+      verify(appsService.hideApplication(apps[3])).called(1);
+      expect(settings.amazonHiddenSeen, {'com.amazon.tv.launcher', 'com.amazon.tv.oobe', _self});
 
-      // The user unhides both; the next launch leaves them alone.
-      apps[0].hidden = false;
-      apps[1].hidden = false;
-      expect(await hideAmazonSystemApps(appsService, settings), 0);
+      // The user unhides them; the next launch leaves them alone.
+      for (final app in apps) {
+        app.hidden = false;
+      }
+      expect(await autoHideApps(appsService, settings, ownPackage: _self), 0);
       verifyNever(appsService.hideApplication(any));
     });
 
+    test('hides only the launcher itself off Fire OS', () async {
+      expect(await autoHideApps(appsService, settings, ownPackage: _self, fireOs: false), 1);
+      expect([for (final app in apps) app.hidden], [false, true, false, true]);
+      expect(settings.amazonHiddenSeen, {_self});
+    });
+
     test('ignoreSeen hides them again', () async {
-      await settings.addAmazonHiddenSeen(['com.amazon.tv.launcher', 'com.amazon.tv.oobe']);
+      await settings.addAmazonHiddenSeen(['com.amazon.tv.launcher', 'com.amazon.tv.oobe', _self]);
       apps[1].hidden = false;
-      expect(await hideAmazonSystemApps(appsService, settings, ignoreSeen: true), 2);
+      expect(await autoHideApps(appsService, settings, ownPackage: _self, ignoreSeen: true), 3);
       expect(apps[2].hidden, isFalse);
     });
   });

@@ -13,7 +13,8 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 - **Built-in file browser.** Fire OS has no app for `ACTION_GET_CONTENT`, so upstream's wallpaper and banner pickers fail there. Both now open a D-pad file browser of `/sdcard` (and USB drives) that starts in `/sdcard/ReclaimLauncher/` when it exists. Back goes up a folder. It asks for storage access the first time; setup scripts can grant it ahead of time with `adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE`. Custom banners are stored downscaled to 640x360.
 - **Home button.** Pressing Home on the home screen closes any open panel, scrolls every row back to the start and focuses the first card. Pressing Home in another app returns to the launcher as you left it.
 - **No launcher nags on Fire OS.** Fire OS can't change the default launcher and never binds third-party accessibility services, so the "set as default launcher" and Home Button Fix settings are hidden there, and Back on the home screen no longer exits (Fire OS reaches the launcher through firetv-reclaim's HomeRedirect).
-- **Amazon system apps hidden.** On Fire OS the stock home screen, setup, tutorial, OTA, support and ad packages are hidden the first time they show up. Unhiding one sticks. Settings, Appstore, Prime Video and other user-facing Amazon apps stay visible. Settings > Fire TV & Reclaim > Hide Amazon system apps hides them all again.
+- **Amazon system apps hidden.** On Fire OS the stock home screen and its profile picker, setup, tutorial, OTA, support, system status, recommendation ("What Should I Watch") and ad packages, Amazon's screensaver settings and the local Gallery are hidden the first time they show up. Unhiding one sticks. Settings, Appstore, Prime Video and other user-facing Amazon apps stay visible. Settings > Fire TV & Reclaim > Hide Amazon system apps hides them all again. Hidden apps also stay hidden when Fire OS reports a change to their package, which upstream put back on the home screen until the next restart.
+- **No tile for the launcher itself.** On every device the launcher hides its own app tile once, the same way (unhiding it sticks).
 - **System settings row.** A home row of shortcuts into the system settings (network, display, sound, apps, Bluetooth, developer options, about, ...), on by default on Fire OS. Only shortcuts whose standard `android.settings.*` intent resolves on the device are offered, with the main settings screen as fallback. Settings > Fire TV & Reclaim chooses the shortcuts and the row position and lists every available shortcut. Long-press a card to get there.
 - **HDMI inputs row.** On TVs, a home row with a card per HDMI port from `TvInputManager` (HDMI 1, 2, 3, ...), on by default on Fire OS and absent on sticks. An HDMI-CEC device behind a port shows under its name. Inputs can be renamed and hidden in Settings > Fire TV & Reclaim. Switching tries, in order:
   1. `amazon_player`: Fire OS's input player (`com.amazon.tv.inputpreference.service/com.amazon.tv.inputpreference.player.PassthroughPlayerActivity` with the passthrough channel URI).
@@ -67,7 +68,7 @@ The fork's own settings, usable in `settings`:
 | `reclaim_input_names` | string list | | `<input id>=<name>` entries |
 | `reclaim_inputs_hidden` | string list | | input ids left out of the row |
 | `reclaim_input_switch_method` | string | `auto` | `auto`, `amazon_player`, `tunenow`, `tunenow_inputId`, `tunenow_input_id`, `passthrough` or `tvview` |
-| `reclaim_amazon_hidden_seen` | string list | | Amazon packages already hidden once (not hidden again) |
+| `reclaim_amazon_hidden_seen` | string list | | packages already hidden once, Amazon's and the launcher's own (not hidden again) |
 
 ### Memory
 

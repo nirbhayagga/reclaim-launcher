@@ -115,7 +115,8 @@ class ReclaimSettings extends ChangeNotifier {
   Future<void> setInputSwitchMethod(String method) =>
       _set(() => _prefs.setString(inputSwitchMethodKey, method));
 
-  /// Amazon system apps already hidden once, so unhiding one sticks.
+  /// Apps already hidden once by the launcher (Amazon system apps, the launcher itself), so
+  /// unhiding one sticks. The key predates the launcher hiding itself.
   Set<String> get amazonHiddenSeen => (_prefs.getStringList(amazonHiddenSeenKey) ?? const []).toSet();
 
   Future<void> addAmazonHiddenSeen(Iterable<String> packages) async {

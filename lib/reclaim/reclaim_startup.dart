@@ -29,8 +29,9 @@ import 'provision_service.dart';
 import 'reclaim_channel.dart';
 import 'reclaim_settings.dart';
 
-/// Work done once per launch, after the app list has loaded: hiding Amazon system apps on Fire OS,
-/// then the first-run provision.json import (which may unhide some of them again).
+/// Work done once per launch, after the app list has loaded: hiding the launcher's own tile and,
+/// on Fire OS, the Amazon system apps, then the first-run provision.json import (which may unhide
+/// some of them again).
 class ReclaimStartup {
   final AppsService appsService;
   final SettingsService settingsService;
@@ -38,6 +39,7 @@ class ReclaimStartup {
   final ProvisionService provisionService;
   final ReclaimSettings reclaimSettings;
   final bool isFireOs;
+  final String ownPackage;
 
   Future<void>? _run;
 
@@ -48,22 +50,23 @@ class ReclaimStartup {
     required this.provisionService,
     required this.reclaimSettings,
     this.isFireOs = false,
-  });
+    String? ownPackage,
+  }) : ownPackage = ownPackage ?? ReclaimDevice.packageName;
 
   Future<void> run() => _run ??= _runOnce();
 
   Future<void> _runOnce() async {
     await _waitForApps();
-    if (isFireOs) await _hideAmazonApps();
+    await _hideApps();
     await _importProvisionOnFirstRun();
   }
 
-  Future<void> _hideAmazonApps() async {
+  Future<void> _hideApps() async {
     try {
-      final count = await hideAmazonSystemApps(appsService, reclaimSettings);
-      if (count > 0) debugPrint('Reclaim: hid $count Amazon system apps');
+      final count = await autoHideApps(appsService, reclaimSettings, ownPackage: ownPackage, fireOs: isFireOs);
+      if (count > 0) debugPrint('Reclaim: hid $count apps (the launcher itself, Amazon system apps)');
     } catch (e) {
-      debugPrint('Reclaim: hiding Amazon system apps failed: $e');
+      debugPrint('Reclaim: hiding apps failed: $e');
     }
   }
 

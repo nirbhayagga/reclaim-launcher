@@ -22,12 +22,16 @@ import 'package:flauncher/providers/apps_service.dart';
 import 'reclaim_settings.dart';
 
 /// Amazon packages that show up in the app list on Fire OS but are not things to launch: the
-/// stock home screen, setup and tutorial flows, OTA and support tools, ad and notification
-/// services. User-facing apps (Settings, Appstore, Prime Video, Music, Photos, Silk, Live TV,
-/// the input picker) are not on the list.
+/// stock home screen and its profile picker, setup and tutorial flows, OTA and support tools,
+/// ad, recommendation and notification services, and apps the launcher replaces (screensaver
+/// settings, the local gallery). User-facing apps (Settings, Appstore, Prime Video, Music, Photos,
+/// Silk, Live TV, the input picker) are not on the list.
 const Set<String> amazonSystemPackages = {
   'com.amazon.tv.launcher',
+  'com.amazon.ftv.profilepicker',
   'com.amazon.ftv.screensaver',
+  'com.amazon.tv.localgallery',
+  'com.amazon.ssm',
   'com.amazon.tv.ftvambient',
   'com.amazon.tv.oobe',
   'com.amazon.tv.releasenotes',
@@ -40,6 +44,7 @@ const Set<String> amazonSystemPackages = {
   'com.amazon.tv.forcedotaupdater.v2',
   'com.amazon.tv.notificationcenter',
   'com.amazon.vizzini',
+  'com.amazon.vizzini.ftvcds',
   'com.amazon.tv.alexaalerts',
   'com.amazon.tv.alexanotifications',
   'com.amazon.aria',
@@ -65,26 +70,36 @@ bool isAmazonSystemApp(String packageName) =>
     amazonSystemPackages.contains(packageName) ||
     amazonSystemPrefixes.any((prefix) => packageName.startsWith(prefix));
 
-/// The apps to hide now: Amazon system apps that are visible and were never hidden by the
-/// launcher before. [seen] holds the packages hidden on earlier runs, so an app the user unhid
-/// stays visible.
-List<App> amazonAppsToHide(Iterable<App> apps, Set<String> seen) => [
+/// Whether the launcher hides [packageName] by itself: its own tile everywhere (it would only open
+/// the home screen you're on), and the Amazon system apps on Fire OS.
+bool isAutoHiddenApp(String packageName, {required String ownPackage, bool fireOs = true}) =>
+    packageName == ownPackage || (fireOs && isAmazonSystemApp(packageName));
+
+/// The apps to hide now: auto-hidden apps that are visible and were never hidden by the launcher
+/// before. [seen] holds the packages hidden on earlier runs, so an app the user unhid stays
+/// visible.
+List<App> appsToAutoHide(Iterable<App> apps, Set<String> seen, {required String ownPackage, bool fireOs = true}) => [
       for (final app in apps)
-        if (!app.hidden && !seen.contains(app.packageName) && isAmazonSystemApp(app.packageName)) app
+        if (!app.hidden &&
+            !seen.contains(app.packageName) &&
+            isAutoHiddenApp(app.packageName, ownPackage: ownPackage, fireOs: fireOs))
+          app
     ];
 
-/// Hides the Amazon system apps not hidden before and returns how many were hidden. Every
-/// Amazon system app hidden afterwards is remembered as seen, so unhiding one later sticks.
+/// Hides the auto-hidden apps not hidden before and returns how many were hidden. Every
+/// auto-hidden app hidden afterwards is remembered as seen, so unhiding one later sticks.
 /// [ignoreSeen] hides them all again (the settings action).
-Future<int> hideAmazonSystemApps(AppsService appsService, ReclaimSettings settings, {bool ignoreSeen = false}) async {
-  final toHide = amazonAppsToHide(appsService.applications, ignoreSeen ? const {} : settings.amazonHiddenSeen);
+Future<int> autoHideApps(AppsService appsService, ReclaimSettings settings,
+    {required String ownPackage, bool fireOs = true, bool ignoreSeen = false}) async {
+  final toHide = appsToAutoHide(appsService.applications, ignoreSeen ? const {} : settings.amazonHiddenSeen,
+      ownPackage: ownPackage, fireOs: fireOs);
   for (final app in toHide) {
     await appsService.hideApplication(app);
   }
   await settings.addAmazonHiddenSeen([
     ...toHide.map((app) => app.packageName),
     for (final app in appsService.applications)
-      if (app.hidden && isAmazonSystemApp(app.packageName)) app.packageName,
+      if (app.hidden && isAutoHiddenApp(app.packageName, ownPackage: ownPackage, fireOs: fireOs)) app.packageName,
   ]);
   return toHide.length;
 }

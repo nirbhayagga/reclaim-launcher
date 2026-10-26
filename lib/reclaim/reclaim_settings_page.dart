@@ -243,7 +243,8 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
             ],
           ),
           onPressed: () async {
-            final count = await hideAmazonSystemApps(context.read<AppsService>(), settings, ignoreSeen: true);
+            final count = await autoHideApps(context.read<AppsService>(), settings,
+                ownPackage: ReclaimDevice.packageName, ignoreSeen: true);
             if (context.mounted) {
               ScaffoldMessenger.maybeOf(context)
                   ?.showSnackBar(SnackBar(content: Text("Hid $count Amazon apps")));
