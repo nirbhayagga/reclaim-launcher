@@ -119,11 +119,11 @@ class LTvLauncherAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 14),
 
-              // Social Links Section
+              // Reclaim fork: this project's links first, then upstream's, then the licenses.
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  "Community & Links",
+                  "Reclaim Launcher",
                   style: TextStyle(
                     color: Colors.white54,
                     fontSize: 11,
@@ -134,32 +134,59 @@ class LTvLauncherAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-              // Official Website
-              _AboutButton(
-                icon: Icons.language,
-                iconColor: const Color(0xFF7C4DFF),
-                label: "Website",
-                accentColor: accentColor,
-                autofocus: true,
-                onPressed: () {
-                  FLauncherChannel().openUrl("https://leanbitlab.github.io/LeanBitLab/");
-                },
-              ),
-              const SizedBox(height: 6),
-
               // Source Code / GitHub
               _AboutButton(
                 icon: Icons.code,
                 iconColor: Colors.white70,
-                label: "GitHub Repository",
+                label: "GitHub (source, issues)",
                 accentColor: accentColor,
+                autofocus: true,
                 onPressed: () {
                   FLauncherChannel().openUrl("https://github.com/nirbhayagga/reclaim-launcher");
                 },
               ),
               const SizedBox(height: 6),
 
-              // Telegram Channel
+              _AboutButton(
+                icon: Icons.gavel_rounded,
+                iconColor: Colors.white70,
+                label: "Open-source licenses",
+                accentColor: accentColor,
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: "Reclaim Launcher",
+                  applicationVersion: packageInfo.version,
+                  applicationLegalese: "GPL-3.0-or-later. A fork of LTvLauncher (LeanBitLab), itself a fork of FLauncher (Étienne Fesser).",
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Upstream's community links, labelled as such: they are LTvLauncher's, not this fork's.
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  "LTvLauncher (upstream)",
+                  style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              _AboutButton(
+                icon: Icons.language,
+                iconColor: const Color(0xFF7C4DFF),
+                label: "LTvLauncher website",
+                accentColor: accentColor,
+                onPressed: () {
+                  FLauncherChannel().openUrl("https://leanbitlab.github.io/LeanBitLab/");
+                },
+              ),
+              const SizedBox(height: 6),
+
               _AboutButton(
                 icon: Icons.send_rounded,
                 iconColor: const Color(0xFF2CA5E0),
@@ -171,7 +198,6 @@ class LTvLauncherAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 6),
 
-              // Reddit Community
               _AboutButton(
                 icon: Icons.forum_rounded,
                 iconColor: const Color(0xFFFF4500),

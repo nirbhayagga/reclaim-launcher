@@ -34,6 +34,7 @@ import 'package:flauncher/providers/weather_service.dart';
 import 'package:flauncher/providers/backup_service.dart';
 import 'package:flauncher/reclaim/reclaim_channel.dart';
 import 'package:flauncher/reclaim/reclaim_providers.dart';
+import 'package:flauncher/reclaim/licenses.dart';
 import 'package:flauncher/reclaim/memory.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -102,6 +103,7 @@ Future<void> main() async {
     );
   };
 
+  registerReclaimLicenses(); // Reclaim fork: the GPL text on the Open-source licenses page
   await ReclaimDevice.load();
   final sharedPreferences = await SharedPreferences.getInstance();
   final fLauncherChannel = FLauncherChannel();
