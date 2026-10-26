@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Accessibility"), findsOneWidget);
-    expect(find.text("LTvLauncher is the default launcher"), findsOneWidget);
+    expect(find.text("Reclaim Launcher is the default launcher"), findsOneWidget);
     expect(find.text("Set as default launcher"), findsOneWidget);
   });
 
@@ -87,6 +87,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Accessibility"), findsOneWidget);
-    expect(find.text("LTvLauncher is not the default launcher"), findsOneWidget);
+    expect(find.text("Reclaim Launcher is not the default launcher"), findsOneWidget);
   });
 }

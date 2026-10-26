@@ -1,5 +1,5 @@
 {
-    "aboutFlauncher": "Acerca de LTvLauncher",
+    "aboutFlauncher": "Acerca de Reclaim Launcher",
     "addCategory": "Agregar categoría",
     "addSection": "Agregar sección",
     "alphabetical": "Alfabético",
@@ -89,7 +89,7 @@
     "appSelectorTransitionAnimation": "Animación de transición del selector de aplicaciones",
     "sort": "Orden",
     "systemSettings": "Ajustes del sistema",
-    "textAboutDialog": "LTvLauncher es un lanzador de código abierto personalizado para Android TV, basado en FLauncher.\n\nDesarrollado por LeanBitLab.\nCódigo fuente disponible en {repoUrl}.",
+    "textAboutDialog": "Reclaim Launcher is a fork of LTvLauncher by LeanBitLab, itself based on FLauncher.\n\nSource code available at {repoUrl}.",
     "@textAboutDialog": {
         "placeholders": {
             "repoUrl": {
@@ -111,10 +111,10 @@
     "pickDayWallpaper": "Elegir fondo de pantalla diurno",
     "pickNightWallpaper": "Elegir fondo de pantalla nocturno",
     "accessibility": "Accesibilidad",
-    "defaultLauncherIsDefault": "LTvLauncher es el lanzador predeterminado",
-    "defaultLauncherNotDefault": "LTvLauncher no es el lanzador predeterminado",
+    "defaultLauncherIsDefault": "Reclaim Launcher es el lanzador predeterminado",
+    "defaultLauncherNotDefault": "Reclaim Launcher no es el lanzador predeterminado",
     "setAsDefaultLauncher": "Establecer como lanzador predeterminado",
-    "defaultLauncherDescription": "Cuando se establece como lanzador predeterminado, el botón de inicio siempre regresará a LTvLauncher. El TV también iniciará directamente en LTvLauncher.",
+    "defaultLauncherDescription": "Cuando se establece como lanzador predeterminado, el botón de inicio siempre regresará a Reclaim Launcher. El TV también iniciará directamente en Reclaim Launcher.",
     "inputs": "Entradas",
     "inputSources": "Fuentes de Entrada",
     "backupAndRestore": "Copia de seguridad y restauración",

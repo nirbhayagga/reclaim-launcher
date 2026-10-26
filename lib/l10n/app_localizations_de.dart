@@ -7,7 +7,7 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
-  String get aboutFlauncher => 'Über LTvLauncher';
+  String get aboutFlauncher => 'Über Reclaim Launcher';
 
   @override
   String get addCategory => 'Kategorie hinzufügen';
@@ -202,7 +202,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'LTvLauncher ist ein angepasster Open-Source-Launcher für Android TV, basierend auf FLauncher.\n\nEntwickelt von LeanBitLab.\nQuellcode verfügbar unter $repoUrl.';
+    return 'Reclaim Launcher is a fork of LTvLauncher by LeanBitLab, itself based on FLauncher.\n\nSource code available at $repoUrl.';
   }
 
   @override
@@ -248,16 +248,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accessibility => 'Barrierefreiheit';
 
   @override
-  String get defaultLauncherIsDefault => 'LTvLauncher ist der Standard-Launcher';
+  String get defaultLauncherIsDefault => 'Reclaim Launcher ist der Standard-Launcher';
 
   @override
-  String get defaultLauncherNotDefault => 'LTvLauncher ist nicht der Standard-Launcher';
+  String get defaultLauncherNotDefault => 'Reclaim Launcher ist nicht der Standard-Launcher';
 
   @override
   String get setAsDefaultLauncher => 'Als Standard-Launcher festlegen';
 
   @override
-  String get defaultLauncherDescription => 'Wenn als Standard-Launcher festgelegt, kehrt die Home-Taste immer zu LTvLauncher zurück. Der TV bootet ebenfalls direkt in LTvLauncher.';
+  String get defaultLauncherDescription => 'Wenn als Standard-Launcher festgelegt, kehrt die Home-Taste immer zu Reclaim Launcher zurück. Der TV bootet ebenfalls direkt in Reclaim Launcher.';
 
   @override
   String get inputs => 'Eingänge';

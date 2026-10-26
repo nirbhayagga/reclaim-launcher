@@ -1,5 +1,5 @@
 {
-    "aboutFlauncher": "Sobre o LTvLauncher",
+    "aboutFlauncher": "Sobre o Reclaim Launcher",
     "addCategory": "Adicionar categoria",
     "addSection": "Adicionar seção",
     "alphabetical": "Alfabético",
@@ -89,7 +89,7 @@
     "appSelectorTransitionAnimation": "Animação de transição do seletor de apps",
     "sort": "Ordenar",
     "systemSettings": "Configurações do sistema",
-    "textAboutDialog": "O LTvLauncher é um launcher open-source personalizado para Android TV, baseado no FLauncher.\n\nDesenvolvido por LeanBitLab.\nCódigo-fonte disponível em {repoUrl}.",
+    "textAboutDialog": "Reclaim Launcher is a fork of LTvLauncher by LeanBitLab, itself based on FLauncher.\n\nSource code available at {repoUrl}.",
     "@textAboutDialog": {
         "placeholders": {
             "repoUrl": {
@@ -111,10 +111,10 @@
     "pickDayWallpaper": "Escolher papel de parede diurno",
     "pickNightWallpaper": "Escolher papel de parede noturno",
     "accessibility": "Acessibilidade",
-    "defaultLauncherIsDefault": "LTvLauncher é o launcher padrão",
-    "defaultLauncherNotDefault": "LTvLauncher não é o launcher padrão",
+    "defaultLauncherIsDefault": "Reclaim Launcher é o launcher padrão",
+    "defaultLauncherNotDefault": "Reclaim Launcher não é o launcher padrão",
     "setAsDefaultLauncher": "Definir como launcher padrão",
-    "defaultLauncherDescription": "Quando definido como launcher padrão, o botão Home sempre retornará ao LTvLauncher. A TV também iniciará diretamente no LTvLauncher.",
+    "defaultLauncherDescription": "Quando definido como launcher padrão, o botão Home sempre retornará ao Reclaim Launcher. A TV também iniciará diretamente no Reclaim Launcher.",
     "inputs": "Entradas",
     "inputSources": "Fontes de entrada",
     "backupAndRestore": "Backup e Restauração",

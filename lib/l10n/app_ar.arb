@@ -1,5 +1,5 @@
 {
-    "aboutFlauncher": "حول LTvLauncher",
+    "aboutFlauncher": "حول Reclaim Launcher",
     "addCategory": "إضافة فئة",
     "addSection": "إضافة قسم",
     "alphabetical": "أبجدي",
@@ -89,7 +89,7 @@
     "appSelectorTransitionAnimation": "رسوم متحركة لانتقال محدد التطبيقات",
     "sort": "فرز",
     "systemSettings": "إعدادات النظام",
-    "textAboutDialog": "LTvLauncher هو مشغل مفتوح المصدر ومخصص لتلفزيون أندرويد، مبني على FLauncher.\n\nتم تطويره بواسطة LeanBitLab.\nالكود المصدري متاح على {repoUrl}.",
+    "textAboutDialog": "Reclaim Launcher is a fork of LTvLauncher by LeanBitLab, itself based on FLauncher.\n\nSource code available at {repoUrl}.",
     "@textAboutDialog": {
         "placeholders": {
             "repoUrl": {
@@ -111,10 +111,10 @@
     "pickDayWallpaper": "اختيار خلفية النهار",
     "pickNightWallpaper": "اختيار خلفية الليل",
     "accessibility": "إمكانية الوصول",
-    "defaultLauncherIsDefault": "LTvLauncher هو المشغل الافتراضي",
-    "defaultLauncherNotDefault": "LTvLauncher ليس المشغل الافتراضي",
+    "defaultLauncherIsDefault": "Reclaim Launcher هو المشغل الافتراضي",
+    "defaultLauncherNotDefault": "Reclaim Launcher ليس المشغل الافتراضي",
     "setAsDefaultLauncher": "تعيين كمشغل افتراضي",
-    "defaultLauncherDescription": "عند تعيينه كمشغل افتراضي، سيعود زر الصفحة الرئيسية دائماً إلى LTvLauncher. سيتم أيضاً تشغيل التلفزيون مباشرة في LTvLauncher.",
+    "defaultLauncherDescription": "عند تعيينه كمشغل افتراضي، سيعود زر الصفحة الرئيسية دائماً إلى Reclaim Launcher. سيتم أيضاً تشغيل التلفزيون مباشرة في Reclaim Launcher.",
     "inputs": "المدخلات",
     "inputSources": "مصادر الإدخال",
     "backupAndRestore": "النسخ الاحتياطي والاستعادة",

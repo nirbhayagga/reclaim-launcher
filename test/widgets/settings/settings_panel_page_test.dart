@@ -147,7 +147,7 @@ void main() {
     verify(appsService.openSettings());
   });
 
-  testWidgets("'About LTvLauncher' opens about dialog", (tester) async {
+  testWidgets("'About Reclaim Launcher' opens about dialog", (tester) async {
     final settingsService = MockSettingsService();
     final appsService = MockAppsService();
     when(appsService.launcherSections).thenReturn([]);
@@ -158,7 +158,7 @@ void main() {
 
     await _pumpWidgetWithProviders(tester, settingsService, appsService);
 
-    await tester.tap(find.text("About LTvLauncher"));
+    await tester.tap(find.text("About Reclaim Launcher"));
     await tester.pumpAndSettle();
     expect(find.byType(LTvLauncherAboutDialog), findsOneWidget);
   });

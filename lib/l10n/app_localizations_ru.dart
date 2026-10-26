@@ -7,7 +7,7 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get aboutFlauncher => 'О программе LTvLauncher';
+  String get aboutFlauncher => 'О программе Reclaim Launcher';
 
   @override
   String get addCategory => 'Добавить категорию';
@@ -202,7 +202,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'LTvLauncher — это настраиваемый лаунчер с открытым исходным кодом для Android TV, основанный на FLauncher.\n\nРазработан LeanBitLab.\nИсходный код доступен по адресу $repoUrl.';
+    return 'Reclaim Launcher is a fork of LTvLauncher by LeanBitLab, itself based on FLauncher.\n\nSource code available at $repoUrl.';
   }
 
   @override
@@ -248,16 +248,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get accessibility => 'Специальные возможности';
 
   @override
-  String get defaultLauncherIsDefault => 'LTvLauncher является лаунчером по умолчанию';
+  String get defaultLauncherIsDefault => 'Reclaim Launcher является лаунчером по умолчанию';
 
   @override
-  String get defaultLauncherNotDefault => 'LTvLauncher не является лаунчером по умолчанию';
+  String get defaultLauncherNotDefault => 'Reclaim Launcher не является лаунчером по умолчанию';
 
   @override
   String get setAsDefaultLauncher => 'Установить как лаунчер по умолчанию';
 
   @override
-  String get defaultLauncherDescription => 'При установке в качестве лаунчера по умолчанию кнопка «Домой» всегда будет возвращать к LTvLauncher. ТВ также будет загружаться напрямую в LTvLauncher.';
+  String get defaultLauncherDescription => 'При установке в качестве лаунчера по умолчанию кнопка «Домой» всегда будет возвращать к Reclaim Launcher. ТВ также будет загружаться напрямую в Reclaim Launcher.';
 
   @override
   String get inputs => 'Входы';

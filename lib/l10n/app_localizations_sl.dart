@@ -7,7 +7,7 @@ class AppLocalizationsSl extends AppLocalizations {
   AppLocalizationsSl([String locale = 'sl']) : super(locale);
 
   @override
-  String get aboutFlauncher => 'O programu LTvLauncher';
+  String get aboutFlauncher => 'O programu Reclaim Launcher';
 
   @override
   String get addCategory => 'Dodaj kategorijo';
@@ -202,7 +202,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'LTvLauncher je prilagojen odprtokodni zaganjalnik za Android TV, ki temelji na FLauncherju.\n\nRazvil LeanBitLab.\nIzvorna koda je na voljo na $repoUrl.';
+    return 'Reclaim Launcher is a fork of LTvLauncher by LeanBitLab, itself based on FLauncher.\n\nSource code available at $repoUrl.';
   }
 
   @override
@@ -248,16 +248,16 @@ class AppLocalizationsSl extends AppLocalizations {
   String get accessibility => 'Dostopnost';
 
   @override
-  String get defaultLauncherIsDefault => 'LTvLauncher je privzeti zaganjalnik';
+  String get defaultLauncherIsDefault => 'Reclaim Launcher je privzeti zaganjalnik';
 
   @override
-  String get defaultLauncherNotDefault => 'LTvLauncher ni privzeti zaganjalnik';
+  String get defaultLauncherNotDefault => 'Reclaim Launcher ni privzeti zaganjalnik';
 
   @override
   String get setAsDefaultLauncher => 'Nastavi kot privzeti zaganjalnik';
 
   @override
-  String get defaultLauncherDescription => 'Ko je nastavljen kot privzeti zaganjalnik, se s pritiskom na gumb Domov vedno vrnete v LTvLauncher. TV se bo zagnal neposredno v LTvLauncher.';
+  String get defaultLauncherDescription => 'Ko je nastavljen kot privzeti zaganjalnik, se s pritiskom na gumb Domov vedno vrnete v Reclaim Launcher. TV se bo zagnal neposredno v Reclaim Launcher.';
 
   @override
   String get inputs => 'Vhodi';
