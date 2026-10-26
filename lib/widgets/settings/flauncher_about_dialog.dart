@@ -74,7 +74,7 @@ class LTvLauncherAboutDialog extends StatelessWidget {
 
               // Title & Version
               const Text(
-                "LTvLauncher",
+                "Reclaim Launcher",
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 20,
@@ -91,7 +91,7 @@ class LTvLauncherAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               const Text(
-                "Developed by LeanBitLab",
+                "Fork of LTvLauncher by LeanBitLab",
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 13,
