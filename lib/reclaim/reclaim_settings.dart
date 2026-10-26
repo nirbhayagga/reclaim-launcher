@@ -32,6 +32,7 @@ class ReclaimSettings extends ChangeNotifier {
   static const inputNamesKey = 'reclaim_input_names';
   static const inputsHiddenKey = 'reclaim_inputs_hidden';
   static const inputSwitchMethodKey = 'reclaim_input_switch_method';
+  static const backToDeviceKey = 'reclaim_back_to_device';
 
   /// Input switching strategies (see ReclaimInputs.java): `auto`, or one strategy forced.
   static const List<String> inputSwitchMethods = [
@@ -61,6 +62,7 @@ class ReclaimSettings extends ChangeNotifier {
     inputNamesKey: <String>[],
     inputsHiddenKey: <String>[],
     inputSwitchMethodKey: 'auto',
+    backToDeviceKey: false,
     amazonHiddenSeenKey: <String>[],
   };
 
@@ -129,6 +131,12 @@ class ReclaimSettings extends ChangeNotifier {
   Future<void> setInputSwitchMethod(String method) =>
       _set(() => _prefs.setString(inputSwitchMethodKey, method));
 
+  /// In the built-in player, a short Back goes to the input (an HDMI-CEC device's own menus) and
+  /// holding Back returns home. Off: Back returns home. Read by ReclaimInputActivity.java.
+  bool get backToDevice => _prefs.getBool(backToDeviceKey) ?? false;
+
+  Future<void> setBackToDevice(bool value) => _set(() => _prefs.setBool(backToDeviceKey, value));
+
   /// Apps already hidden once by the launcher (Amazon system apps, the launcher itself), so
   /// unhiding one sticks. The key predates the launcher hiding itself.
   Set<String> get amazonHiddenSeen => (_prefs.getStringList(amazonHiddenSeenKey) ?? const []).toSet();
@@ -137,6 +145,9 @@ class ReclaimSettings extends ChangeNotifier {
     final seen = amazonHiddenSeen..addAll(packages);
     await _prefs.setStringList(amazonHiddenSeenKey, seen.toList()..sort());
   }
+
+  /// The stored value of a fork preference as is, for diagnostics.
+  Object? rawValue(String key) => _prefs.get(key);
 
   Future<void> _set(Future<bool> Function() write) async {
     await write();

@@ -91,6 +91,9 @@ class ProvisionService {
   /// When the last import succeeded, as ISO 8601, or null.
   String? get importedAt => _prefs.getString(importedKey);
 
+  /// The [sourceKey] signature of the last file tried, or null.
+  String? get lastTriedSource => _prefs.getString(sourceKey);
+
   /// The launcher's own external files folder (`/sdcard/Android/data/<package>/files`), or null
   /// where there is none (tests, platforms without path_provider).
   static Future<Directory?> appDirectory() async {

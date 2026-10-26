@@ -28,6 +28,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'amazon_apps.dart';
+import 'diagnostics.dart';
 import 'inputs.dart';
 import 'provision_service.dart';
 import 'reclaim_channel.dart';
@@ -110,6 +111,17 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
                     await ReclaimChannel.instance.requestStoragePermission();
                     await _refreshStorage();
                   },
+                ),
+                FocusableSettingsTile(
+                  leading: const Icon(Icons.bug_report_outlined),
+                  title: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.reclaimDiagnostics, style: theme.textTheme.bodyMedium),
+                      Text(l.reclaimDiagnosticsHint, style: small),
+                    ],
+                  ),
+                  onPressed: () => showReclaimDiagnostics(context),
                 ),
                 ..._homeScreenSection(context, theme, small),
                 ..._inputsSection(context, theme, small),
@@ -196,13 +208,26 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Text(l.reclaimNoInputs, style: small),
         ),
-      if (entries.isNotEmpty)
+      if (entries.isNotEmpty) ...[
         FocusableSettingsTile(
           leading: const Icon(Icons.swap_horiz),
           title: Text(l.reclaimSwitchingMethod, style: theme.textTheme.bodyMedium),
           trailing: Text(inputSwitchMethodLabel(settings.inputSwitchMethod, l), style: small),
           onPressed: () => _chooseSwitchMethod(context, settings),
         ),
+        RoundedSwitchListTile(
+          value: settings.backToDevice,
+          onChanged: settings.setBackToDevice,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.reclaimBackToDevice, style: theme.textTheme.bodyMedium),
+              Text(l.reclaimBackToDeviceHint, style: small),
+            ],
+          ),
+          secondary: const Icon(Icons.keyboard_return),
+        ),
+      ],
     ];
   }
 

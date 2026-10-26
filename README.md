@@ -23,6 +23,7 @@ Updates install over the previous version and keep its settings, as long as both
 - **Home button.** Pressing Home on the home screen closes any open panel, scrolls every row back to the start and focuses the first card. Pressing Home in another app returns to the launcher as you left it.
 - **No launcher nags on Fire OS.** Fire OS can't change the default launcher and never binds third-party accessibility services, so the "set as default launcher" and Home Button Fix settings are hidden there, and Back on the home screen no longer exits (Fire OS reaches the launcher through firetv-reclaim's HomeRedirect).
 - **Amazon system apps hidden.** On Fire OS the stock home screen and its profile picker, setup, tutorial, OTA, support, system status, recommendation ("What Should I Watch") and ad packages, Amazon's screensaver settings and the local Gallery are hidden the first time they show up. Unhiding one sticks. Settings, Appstore, Prime Video and other user-facing Amazon apps stay visible. Settings > Fire TV & Reclaim > Hide Amazon system apps hides them all again. Hidden apps also stay hidden when Fire OS reports a change to their package, which upstream put back on the home screen until the next restart.
+- **Diagnostics.** Settings > Fire TV & Reclaim > Diagnostics shows the version, device, storage access, where provision.json was looked for and when it was imported, every input with its state, the switching method, the settings shortcuts the device offers, the image cache and the fork's settings. The same text goes to `adb logcat -s flutter`.
 - **No tile for the launcher itself.** On every device the launcher hides its own app tile once, the same way (unhiding it sticks).
 - **System settings row.** A home row of shortcuts into the system settings (network, display, sound, apps, Bluetooth, developer options, about, ...), on by default on Fire OS. Only shortcuts whose standard `android.settings.*` intent resolves on the device are offered, with the main settings screen as fallback. Settings > Fire TV & Reclaim chooses the shortcuts and the row position and lists every available shortcut. Long-press a card to get there.
 - **HDMI inputs row.** On TVs, a home row with a card per HDMI port from `TvInputManager` (HDMI 1, 2, 3, ...), on by default on Fire OS and absent on sticks. An HDMI-CEC device behind a port shows under its name. Inputs can be renamed and hidden in Settings > Fire TV & Reclaim. Switching tries, in order:
@@ -30,6 +31,8 @@ Updates install over the previous version and keep its settings, as long as both
   2. `tunenow`: `tvinput://tunenow?inputId=<id>&input_id=<id>`.
   3. `passthrough`: the standard `VIEW` of the passthrough channel URI (stock Android TV).
   4. `tvview`: the launcher's own player, a full-screen `TvView` tuned to the passthrough channel URI. Back returns to the home screen, the screen stays on, and other keys go to the input (and on to an HDMI-CEC device if the TV passes them). When the input reports no signal or isn't available, it says so instead of showing a black screen.
+
+  A port the TV reports as empty is drawn dimmed, and a CEC device in standby says so under its name; the TV reports changes (a device switched on, a cable plugged in) and the row updates. Pressing a card twice reuses the running player instead of stacking a second one, and the built-in player only keeps the screen awake while it has a picture, so the screensaver and sleep timer still work on an empty port. With "Back goes to the connected device" on, a short Back in the built-in player goes to the input (for a CEC device's own menus) and holding Back returns home.
 
   A strategy that throws `ActivityNotFoundException` or `SecurityException` falls through to the next. On Fire TV Edition TVs (Fire OS 6) the first two need `com.amazon.tv.permission.TUNE_INPUT`, which only Amazon apps hold, and nothing handles the third, so the built-in player is what shows the input there. `adb logcat -s ReclaimInputs` shows which strategy started and what the player's input reported; if the wrong one "works" on your TV, pick one under Switching method (`tunenow_inputId` and `tunenow_input_id` are single-parameter variants of `tunenow`). Upstream's inputs panel in the status bar uses the same chain.
 
@@ -47,7 +50,13 @@ adb push provision.json wallpaper.jpg /sdcard/ReclaimLauncher/
 adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE
 ```
 
-The launcher imports the file when it starts and finds one it hasn't tried yet: a new file, or one that changed since (pushing it again with the same contents and date does nothing). A file whose import failed isn't retried until it changes; `adb logcat -s flutter` shows why. Settings > Fire TV & Reclaim > Import provision.json imports it again by hand. Values under `settings` are checked against the type of the setting (`"1"` becomes `1` for a number, `"true"` becomes `true`), and a value that can't be converted is dropped with a warning instead of being stored.
+The launcher imports the file when it starts and finds one it hasn't tried yet: a new file, or one that changed since (pushing it again with the same contents and date does nothing). A file whose import failed isn't retried until it changes; `adb logcat -s flutter` shows why. Settings > Fire TV & Reclaim > Import provision.json imports it again by hand, and so does this ADB command (it starts the launcher if needed):
+
+```sh
+adb shell am broadcast -a dev.nirb.reclaim.action.IMPORT_PROVISION -n dev.nirb.reclaim.launcher/com.leanbitlab.ltvL.reclaim.ReclaimCommandReceiver
+```
+
+The receiver is guarded by `android.permission.DUMP`, which the ADB shell holds and ordinary apps can't get, so other apps can't trigger it. Values under `settings` are checked against the type of the setting (`"1"` becomes `1` for a number, `"true"` becomes `true`), and a value that can't be converted is dropped with a warning instead of being stored.
 
 The format is the backup v1 JSON that Settings > System > Backup & Restore exports, so an exported backup works as is. For hand-written files every section is optional, and:
 
@@ -82,6 +91,7 @@ The fork's own settings, usable in `settings`:
 | `reclaim_input_names` | string list | | `<input id>=<name>` entries |
 | `reclaim_inputs_hidden` | string list | | input ids left out of the row |
 | `reclaim_input_switch_method` | string | `auto` | `auto`, `amazon_player`, `tunenow`, `tunenow_inputId`, `tunenow_input_id`, `passthrough` or `tvview` |
+| `reclaim_back_to_device` | bool | false | in the built-in player, a short Back goes to the input (an HDMI-CEC device's menus) and holding Back returns home |
 | `reclaim_amazon_hidden_seen` | string list | | packages already hidden once, Amazon's and the launcher's own (not hidden again) |
 
 ### Memory

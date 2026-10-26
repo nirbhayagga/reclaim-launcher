@@ -31,8 +31,11 @@ import 'reclaim_settings.dart';
 
 /// Work done once per launch, after the app list has loaded: hiding the launcher's own tile and,
 /// on Fire OS, the Amazon system apps, then the first-run provision.json import (which may unhide
-/// some of them again).
+/// some of them again). Afterwards it carries out setup commands sent over ADB
+/// (ReclaimCommandReceiver): `importProvision` imports the file again, changed or not.
 class ReclaimStartup {
+  static const String importProvisionCommand = 'importProvision';
+
   final AppsService appsService;
   final SettingsService settingsService;
   final WallpaperService wallpaperService;
@@ -59,6 +62,19 @@ class ReclaimStartup {
     await _waitForApps();
     await _hideApps();
     await _importProvisionOnFirstRun();
+    ReclaimChannel.setCommandHandler(runCommand);
+    final command = await ReclaimChannel.instance.takeLaunchCommand();
+    if (command.isNotEmpty) await runCommand(command);
+  }
+
+  /// Carries out a command from ReclaimCommandReceiver.
+  Future<void> runCommand(String command) async {
+    debugPrint('Reclaim: command $command');
+    if (command == importProvisionCommand) {
+      await importProvision(force: true);
+    } else {
+      debugPrint('Reclaim: unknown command $command');
+    }
   }
 
   Future<void> _hideApps() async {
@@ -85,12 +101,19 @@ class ReclaimStartup {
   /// Imports provision.json when the launcher finds one it hasn't tried yet: a new file, or one
   /// that changed since. A file that failed isn't retried until it changes. Setup scripts grant
   /// READ_EXTERNAL_STORAGE with `pm grant`, so this never prompts.
-  Future<void> _importProvisionOnFirstRun() async {
+  Future<void> _importProvisionOnFirstRun() => importProvision(force: false);
+
+  /// Imports the provision file; with [force], even one that was tried before.
+  Future<void> importProvision({required bool force}) async {
     File? file;
     try {
       final granted = await ReclaimChannel.instance.hasStoragePermission();
       file = await ProvisionService.locate(storageGranted: granted);
-      if (file == null || !await provisionService.isNew(file)) return;
+      if (file == null) {
+        if (force) debugPrint('Reclaim: no provision.json to import');
+        return;
+      }
+      if (!force && !await provisionService.isNew(file)) return;
       await provisionService.markTried(file);
       final result = await provisionService.importFile(
         file: file,

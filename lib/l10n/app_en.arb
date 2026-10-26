@@ -354,5 +354,9 @@
     "reclaimChoosePicture": "Choose a picture",
     "reclaimChooseWallpaper": "Choose a wallpaper",
     "reclaimNoMatchingFiles": "No matching files in this folder.",
-    "reclaimCantPreview": "Can't preview this file"
+    "reclaimCantPreview": "Can't preview this file",
+    "reclaimBackToDevice": "Back goes to the connected device",
+    "reclaimBackToDeviceHint": "In the built-in player. Hold Back to return to the home screen",
+    "reclaimDiagnostics": "Diagnostics",
+    "reclaimDiagnosticsHint": "Versions, inputs, provision.json and settings, for bug reports"
 }

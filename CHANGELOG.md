@@ -8,7 +8,9 @@ First release of Reclaim Launcher, a fork of LTvLauncher for Fire TV Edition TVs
 - Home on the home screen returns to the first card. No default-launcher or Home Button Fix nags on Fire OS.
 - Amazon's system apps and the launcher's own tile are hidden, and hidden apps stay hidden when their package changes.
 - Rows of system settings shortcuts and HDMI inputs. Inputs open through Fire OS's player where allowed, else the launcher's own full-screen TvView player.
-- `/sdcard/ReclaimLauncher/provision.json` preconfigures a TV from setup scripts.
+- `provision.json` preconfigures a TV from setup scripts, from the launcher's own folder (`/sdcard/Android/data/dev.nirb.reclaim.launcher/files/`, no permission needed) or `/sdcard/ReclaimLauncher/`. It is imported when new or changed, and again on `adb shell am broadcast -a dev.nirb.reclaim.action.IMPORT_PROVISION`. Setting values are converted to the setting's type or dropped, and nothing is written when the layout fails.
+- Inputs reload when the TV reports a change, show a port's state (empty ports dimmed, standby noted), open one player per press, and the built-in player keeps the screen on only while it shows a picture. Optional: Back goes to the connected device, hold Back to return home.
+- Diagnostics page, Open-source licenses page, and the fork's strings in the translation files.
 - Less memory: the wallpaper is decoded at screen size and dropped in the background, and the image cache is smaller.
 - Per-ABI release APKs, signed with the project's key, from GitHub Actions.
 - Reclaim icon and banner; application ID `dev.nirb.reclaim.launcher`, so it installs next to LTvLauncher.

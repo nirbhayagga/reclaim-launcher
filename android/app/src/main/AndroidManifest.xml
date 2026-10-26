@@ -102,6 +102,16 @@
             android:screenOrientation="landscape"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
+        <!-- Reclaim: setup commands over ADB (DUMP is held by the shell, not by apps) -->
+        <receiver
+            android:name=".reclaim.ReclaimCommandReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="dev.nirb.reclaim.action.IMPORT_PROVISION" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".ClockScreensaverService"
             android:exported="true"

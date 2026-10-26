@@ -51,6 +51,7 @@ void main() {
       return switch (call.method) {
         'getDeviceInfo' => {'isFireOs': true, 'manufacturer': 'Amazon', 'model': 'AFTKMST12', 'sdkInt': 25, 'packageName': 'p'},
         'hasStoragePermission' || 'requestStoragePermission' || 'openSettingsShortcut' => true,
+        'takeLaunchCommand' => 'importProvision',
         'getSettingsShortcuts' => [{'key': 'settings', 'action': 'android.settings.SETTINGS', 'component': 'c'}],
         'getInputs' => [{'id': 'i', 'type': 1007, 'label': 'HDMI 1', 'customLabel': '', 'parentId': '', 'hidden': false, 'state': 'connected'}],
         'switchInput' => {'ok': true, 'strategy': 'tvview'},
@@ -69,6 +70,7 @@ void main() {
   test('every Dart call is a case in ReclaimPlugin.onMethodCall, with the same arguments', () async {
     final channel = ReclaimChannel();
     await channel.getDeviceInfo();
+    await channel.takeLaunchCommand();
     await channel.hasStoragePermission();
     await channel.requestStoragePermission();
     await channel.getSettingsShortcuts();
@@ -85,7 +87,7 @@ void main() {
     expect(byName['switchInput'], {'id': 'i', 'method': 'auto', 'name': 'Cable box'});
     final switchArgs = _quoted(plugin, RegExp(r'call\.argument\("(\w+)"\)'));
     expect(switchArgs.toSet(), {'id', 'method', 'name'});
-    for (final name in ['getDeviceInfo', 'hasStoragePermission', 'requestStoragePermission', 'getSettingsShortcuts', 'getInputs']) {
+    for (final name in ['getDeviceInfo', 'takeLaunchCommand', 'hasStoragePermission', 'requestStoragePermission', 'getSettingsShortcuts', 'getInputs']) {
       expect(byName[name], isNull, reason: '$name takes no arguments');
     }
   });
@@ -109,25 +111,36 @@ void main() {
   });
 
   test('every call the Java side makes has a Dart handler', () async {
-    expect(javaCallbacks.toSet(), {'homePressed', 'inputsChanged'});
+    expect(javaCallbacks.toSet(), {'homePressed', 'inputsChanged', 'command'});
     final received = <String>[];
     ReclaimChannel.setHomePressedHandler((alreadyHome) => received.add('homePressed:$alreadyHome'));
     ReclaimChannel.setInputsChangedHandler(() => received.add('inputsChanged'));
+    ReclaimChannel.setCommandHandler((command) => received.add('command:$command'));
     addTearDown(() {
       ReclaimChannel.setHomePressedHandler(null);
       ReclaimChannel.setInputsChangedHandler(null);
+      ReclaimChannel.setCommandHandler(null);
     });
     const codec = StandardMethodCodec();
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final call in [
       const MethodCall('homePressed', {'alreadyHome': true}),
       const MethodCall('inputsChanged'),
+      const MethodCall('command', {'command': 'importProvision'}),
       const MethodCall('somethingNew'),
     ]) {
       await messenger.handlePlatformMessage(_channel.name, codec.encodeMethodCall(call), (_) {});
     }
-    expect(received, ['homePressed:true', 'inputsChanged']);
-    // The Java side sends homePressed with this key.
+    expect(received, ['homePressed:true', 'inputsChanged', 'command:importProvision']);
+    // The Java side sends homePressed and command with these keys.
     expect(plugin, contains('args.put("alreadyHome"'));
+    expect(plugin, contains('args.put("command"'));
+    // The receiver's command name is what ReclaimStartup acts on, and the manifest guards it.
+    final receiver = _java('ReclaimCommandReceiver.java');
+    expect(receiver, contains('COMMAND_IMPORT_PROVISION = "importProvision"'));
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, contains('android:name=".reclaim.ReclaimCommandReceiver"'));
+    expect(manifest, contains('android:permission="android.permission.DUMP"'));
+    expect(manifest, contains('dev.nirb.reclaim.action.IMPORT_PROVISION'));
   });
 }

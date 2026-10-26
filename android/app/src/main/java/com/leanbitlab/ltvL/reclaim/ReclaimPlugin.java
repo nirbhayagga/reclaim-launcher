@@ -196,6 +196,7 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
         try {
             switch (call.method) {
                 case "getDeviceInfo" -> result.success(deviceInfo());
+                case "takeLaunchCommand" -> result.success(takeLaunchCommand());
                 case "hasStoragePermission" -> result.success(hasStoragePermission());
                 case "requestStoragePermission" -> requestStoragePermission(result);
                 case "getSettingsShortcuts" -> inBackground(result, () -> ReclaimShortcuts.available(appContext));
@@ -231,12 +232,34 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
     @Override
     public boolean onNewIntent(Intent intent) {
         if (channel == null || intent == null || !Intent.ACTION_MAIN.equals(intent.getAction())) return false;
+        String command = intent.getStringExtra(ReclaimCommandReceiver.EXTRA_COMMAND);
+        if (command != null) {
+            // From ReclaimCommandReceiver, not the Home button.
+            intent.removeExtra(ReclaimCommandReceiver.EXTRA_COMMAND);
+            Map<String, Object> args = new HashMap<>();
+            args.put("command", command);
+            channel.invokeMethod("command", args);
+            return false;
+        }
         Activity a = activity();
         boolean broughtToFront = (intent.getFlags() & Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) != 0;
         Map<String, Object> args = new HashMap<>();
         args.put("alreadyHome", a != null && a.hasWindowFocus() && !broughtToFront);
         channel.invokeMethod("homePressed", args);
         return false;
+    }
+
+    /**
+     * The command the launcher was started with (a cold start from ReclaimCommandReceiver, where
+     * onNewIntent doesn't run), once; "" when there is none.
+     */
+    private String takeLaunchCommand() {
+        Activity a = activity();
+        Intent intent = a != null ? a.getIntent() : null;
+        String command = intent != null ? intent.getStringExtra(ReclaimCommandReceiver.EXTRA_COMMAND) : null;
+        if (command == null) return "";
+        intent.removeExtra(ReclaimCommandReceiver.EXTRA_COMMAND);
+        return command;
     }
 
     // --- Storage (file browser, provision.json) -------------------------------------------------

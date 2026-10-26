@@ -47,8 +47,9 @@ import android.widget.TextView;
  * com.amazon.tv.permission.TUNE_INPUT), but any app may show a passthrough input in a TvView, which
  * is how other launchers switch inputs there.
  *
- * Back closes it and returns to the launcher. Other keys go to the input, which may pass them on to
- * an HDMI-CEC device. While the input reports no video, a short message replaces the black screen.
+ * Back closes it and returns to the launcher; with the "Back goes to the device" setting, a short
+ * Back goes to the input instead (for an HDMI-CEC device's own menus) and holding Back closes it.
+ * Other keys go to the input, which may pass them on to an HDMI-CEC device. While the input reports no video, a short message replaces the black screen.
  * The screen stays on while video is showing, so the screensaver and sleep timer still work when a
  * port has nothing on it. It is singleTop: a second press of an input card re-tunes this instance
  * instead of stacking another player. Events are logged with tag ReclaimInputs.
@@ -65,11 +66,20 @@ public final class ReclaimInputActivity extends Activity {
     private static final int REASON_NOT_CONNECTED = 5;
     private static final int REASON_INSUFFICIENT_RESOURCE = 6;
 
+    /** The Dart side's "Back goes to the device" preference. */
+    private static final String PREFS = "FlutterSharedPreferences";
+    private static final String BACK_TO_DEVICE_PREF = "flutter.reclaim_back_to_device";
+    private static final long HOLD_MS = 700;
+
     private String inputId;
     private String name;
     private TvView tvView;
     private View messageBox;
     private TextView messageText;
+    private TextView hint;
+    private boolean backToDevice;
+    private long backDownAt;
+    private boolean backHeld;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -99,8 +109,9 @@ public final class ReclaimInputActivity extends Activity {
         box.setVisibility(View.GONE);
         messageText = text(28, 0xFFFFFFFF);
         box.addView(messageText);
-        TextView hint = text(16, 0x99FFFFFF);
-        hint.setText("Press Back to return to the home screen");
+        backToDevice = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(BACK_TO_DEVICE_PREF, false);
+        hint = text(16, 0x99FFFFFF);
+        hint.setText(backToDevice ? "Hold Back to return to the home screen" : "Press Back to return to the home screen");
         hint.setPadding(0, dp(12), 0, 0);
         box.addView(hint);
         root.addView(box, new FrameLayout.LayoutParams(
@@ -167,6 +178,7 @@ public final class ReclaimInputActivity extends Activity {
             case KeyEvent.KEYCODE_BACK:
             case KeyEvent.KEYCODE_ESCAPE:
                 // Handled before the TvView sees it, so the input can't swallow it.
+                if (backToDevice) return backToDeviceKey(event);
                 if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) finish();
                 return true;
             case KeyEvent.KEYCODE_VOLUME_UP:
@@ -177,6 +189,31 @@ public final class ReclaimInputActivity extends Activity {
             default:
                 return super.dispatchKeyEvent(event);
         }
+    }
+
+    /**
+     * "Back goes to the device": a held Back ({@link #HOLD_MS}) closes the player; a short press is
+     * replayed into the TvView as a complete press, so the input (and a CEC device behind it) gets
+     * it. Returns true: the event never reaches the system.
+     */
+    private boolean backToDeviceKey(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getRepeatCount() == 0) {
+                backDownAt = event.getEventTime();
+                backHeld = false;
+            } else if (!backHeld && event.getEventTime() - backDownAt >= HOLD_MS) {
+                backHeld = true;
+                Log.i(ReclaimInputs.TAG, "tvview closed with a held Back");
+                finish();
+            }
+            return true;
+        }
+        if (event.getAction() == KeyEvent.ACTION_UP && !backHeld && !event.isCanceled() && tvView != null) {
+            long now = event.getEventTime();
+            tvView.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, event.getKeyCode(), 0));
+            tvView.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, event.getKeyCode(), 0));
+        }
+        return true;
     }
 
     /** Shows {@code message} over the input, or hides the message when null. */

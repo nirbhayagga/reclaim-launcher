@@ -40,11 +40,14 @@ class ReclaimDevice {
   static String model = '';
   static String packageName = 'dev.nirb.reclaim.launcher';
 
+  static String manufacturer = '';
+
   static Future<void> load([ReclaimChannel? channel]) async {
     final info = await (channel ?? ReclaimChannel.instance).getDeviceInfo();
     isFireOs = info['isFireOs'] == true;
     sdkInt = (info['sdkInt'] as num?)?.toInt() ?? 0;
     model = info['model'] as String? ?? '';
+    manufacturer = info['manufacturer'] as String? ?? '';
     packageName = info['packageName'] as String? ?? packageName;
   }
 }
@@ -70,6 +73,10 @@ class ReclaimChannel {
     final map = await _invoke<Map<dynamic, dynamic>>('getDeviceInfo');
     return map?.cast<String, dynamic>() ?? const {};
   }
+
+  /// The command the launcher was started with by ReclaimCommandReceiver (`importProvision`),
+  /// once; '' when there is none or on a warm start (then it arrives through [setCommandHandler]).
+  Future<String> takeLaunchCommand() async => await _invoke<String>('takeLaunchCommand') ?? '';
 
   Future<bool> hasStoragePermission() async => await _invoke<bool>('hasStoragePermission') ?? false;
 
@@ -131,4 +138,8 @@ class ReclaimChannel {
   /// Called when TvInputManager reports an input added, removed, changed, or plugged in or out.
   static void setInputsChangedHandler(void Function()? handler) =>
       _setHandler('inputsChanged', handler == null ? null : (_) => handler());
+
+  /// Called with a command from ReclaimCommandReceiver (an ADB broadcast) while the launcher runs.
+  static void setCommandHandler(void Function(String command)? handler) =>
+      _setHandler('command', handler == null ? null : (args) => handler('${args['command'] ?? ''}'));
 }

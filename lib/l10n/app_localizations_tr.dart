@@ -760,4 +760,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get reclaimCantPreview => 'Can\'t preview this file';
+
+  @override
+  String get reclaimBackToDevice => 'Back goes to the connected device';
+
+  @override
+  String get reclaimBackToDeviceHint => 'In the built-in player. Hold Back to return to the home screen';
+
+  @override
+  String get reclaimDiagnostics => 'Diagnostics';
+
+  @override
+  String get reclaimDiagnosticsHint => 'Versions, inputs, provision.json and settings, for bug reports';
 }

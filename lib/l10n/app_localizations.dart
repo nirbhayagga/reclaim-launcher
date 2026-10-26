@@ -1566,6 +1566,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can\'t preview this file'**
   String get reclaimCantPreview;
+
+  /// No description provided for @reclaimBackToDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Back goes to the connected device'**
+  String get reclaimBackToDevice;
+
+  /// No description provided for @reclaimBackToDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In the built-in player. Hold Back to return to the home screen'**
+  String get reclaimBackToDeviceHint;
+
+  /// No description provided for @reclaimDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get reclaimDiagnostics;
+
+  /// No description provided for @reclaimDiagnosticsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions, inputs, provision.json and settings, for bug reports'**
+  String get reclaimDiagnosticsHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
