@@ -63,6 +63,14 @@ The fork's own settings, usable in `settings`:
 | `reclaim_input_switch_method` | string | `auto` | `auto`, `amazon_player`, `tunenow`, `tunenow_inputId`, `tunenow_input_id` or `passthrough` |
 | `reclaim_amazon_hidden_seen` | string list | | Amazon packages already hidden once (not hidden again) |
 
+### Memory
+
+Fire TV Edition TVs have 1.5 GB of RAM shared with the TV itself, and Fire OS kills background apps early. The fork keeps the launcher small:
+
+- The wallpaper is decoded at the screen's size, at most 1920 pixels wide, just large enough to cover the screen. A 4000x3000 photo takes 10.5 MiB instead of 46 MiB.
+- After a minute in the background the wallpaper is dropped from memory and decoded again on return. Quick trips to an app keep it.
+- The image cache is 20 MiB / 60 images instead of 35 MiB / 80: the wallpaper (7.9 MiB at 1080p) plus about 13 to 50 app banners. Images on screen are not affected.
+
 ### Builds and signing
 
 GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs on every push and pull request and keeps them as the `reclaim-launcher-apks` artifact. Pushing a `v*` tag also publishes them as a GitHub release.

@@ -34,6 +34,7 @@ import 'package:flauncher/providers/weather_service.dart';
 import 'package:flauncher/providers/backup_service.dart';
 import 'package:flauncher/reclaim/reclaim_channel.dart';
 import 'package:flauncher/reclaim/reclaim_providers.dart';
+import 'package:flauncher/reclaim/memory.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,8 +47,9 @@ Future<void> main() async {
   initializeDateFormatting();
 
   // Configure LRU Image Cache bounds to preserve RAM on Android TV devices
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 35 * 1024 * 1024; // 35MB max RAM
-  PaintingBinding.instance.imageCache.maximumSize = 80; // max 80 images
+  // Reclaim fork: 20 MiB / 60 instead of 35 MiB / 80, see lib/reclaim/memory.dart.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = reclaimImageCacheBytes;
+  PaintingBinding.instance.imageCache.maximumSize = reclaimImageCacheEntries;
 
   // Release decoded GPU textures when an app takes foreground
   AppLifecycleListener(

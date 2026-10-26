@@ -33,6 +33,7 @@ import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flauncher/reclaim/home_rows.dart';
+import 'package:flauncher/reclaim/memory.dart';
 import 'package:flauncher/reclaim/reclaim_home.dart';
 
 import 'models/category.dart';
@@ -199,13 +200,11 @@ class _FLauncherState extends State<FLauncher> {
   Widget _wallpaper(BuildContext context, WallpaperService wallpaperService) {
     Widget background;
     if (wallpaperService.wallpaper != null) {
-      final physicalSize = MediaQuery.sizeOf(context);
-      background = Image(
+      // Reclaim fork: decoded at screen size and released in the background (lib/reclaim/memory.dart).
+      background = ReclaimWallpaperImage(
         image: wallpaperService.wallpaper!,
         key: Key("background_${wallpaperService.version}"),
-        fit: BoxFit.cover,
-        height: physicalSize.height,
-        width: physicalSize.width
+        version: wallpaperService.version,
       );
     }
     else {
