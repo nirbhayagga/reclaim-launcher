@@ -87,8 +87,9 @@ class InputEntry {
 
   const InputEntry(this.input, this.name, {this.device = ''});
 
-  /// The card's second line: the CEC device, and "Standby" when the port says so.
-  String get subtitle => [if (device.isNotEmpty) device, if (input.isStandby) 'Standby'].join(' · ');
+  /// The card's second line: the CEC device, and [standby] ("Standby") when the port says so.
+  String subtitle([String standby = 'Standby']) =>
+      [if (device.isNotEmpty) device, if (input.isStandby) standby].join(' · ');
 
   /// Nothing is plugged into the port, so the card is dimmed (it still works: the TV may be wrong).
   bool get dimmed => input.isDisconnected;

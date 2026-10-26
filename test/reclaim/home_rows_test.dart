@@ -17,6 +17,7 @@
  */
 
 import 'package:flauncher/providers/settings_service.dart';
+import 'package:flauncher/l10n/app_localizations_en.dart';
 import 'package:flauncher/reclaim/home_rows.dart';
 import 'package:flauncher/reclaim/reclaim_card.dart';
 import 'package:flauncher/reclaim/reclaim_channel.dart';
@@ -102,7 +103,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(service.loaded, isTrue);
     expect(service.pick(['storage', 'settings', 'missing']).map((s) => s.key), ['settings', 'storage']);
-    expect(service.available.first.label, 'Settings');
+    expect(service.available.first.label(AppLocalizationsEn()), 'Settings');
   });
 
   testWidgets('shortcuts row shows the chosen shortcuts and opens them with OK', (tester) async {

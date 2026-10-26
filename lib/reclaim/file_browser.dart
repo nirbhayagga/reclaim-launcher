@@ -23,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import 'reclaim_channel.dart';
+import 'reclaim_l10n.dart';
 
 /// Fire OS ships no handler for ACTION_GET_CONTENT, so the upstream pickers (image_picker) fail
 /// there. This is a small built-in browser of shared storage instead, driven by the D-pad.
@@ -35,14 +36,15 @@ class ReclaimFilePicker {
   static String? _lastDir;
 
   /// Lets the user pick an image. Null when cancelled.
-  static Future<File?> pickImage(BuildContext context, {String title = 'Choose a picture'}) =>
-      pick(context, extensions: imageExtensions, title: title);
+  static Future<File?> pickImage(BuildContext context, {String? title}) =>
+      pick(context, extensions: imageExtensions, title: title ?? reclaimL10n(context).reclaimChoosePicture);
 
   static Future<File?> pick(
     BuildContext context, {
     required Set<String> extensions,
-    String title = 'Choose a file',
+    String? title,
   }) async {
+    final dialogTitle = title ?? reclaimL10n(context).reclaimChooseFile;
     final granted = await ReclaimChannel.instance.hasStoragePermission() ||
         await ReclaimChannel.instance.requestStoragePermission();
     if (!context.mounted) return null;
@@ -57,7 +59,7 @@ class ReclaimFilePicker {
       builder: (_) => FileBrowserDialog(
         model: model,
         initialDir: start,
-        title: title,
+        title: dialogTitle,
         permissionGranted: granted,
       ),
     );
@@ -311,7 +313,7 @@ class _FileBrowserDialogState extends State<FileBrowserDialog> {
                                   if (_error == null && entries.every((e) => e.isDirectory))
                                     Padding(
                                       padding: const EdgeInsets.all(8),
-                                      child: Text('No matching files in this folder.',
+                                      child: Text(reclaimL10n(context).reclaimNoMatchingFiles,
                                           style: theme.textTheme.bodySmall?.copyWith(color: Colors.white54)),
                                     ),
                                   Expanded(
@@ -356,7 +358,7 @@ class _FileBrowserDialogState extends State<FileBrowserDialog> {
         image: _previewProvider(path),
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => Center(
-          child: Text("Can't preview this file", style: theme.textTheme.bodySmall),
+          child: Text(reclaimL10n(context).reclaimCantPreview, style: theme.textTheme.bodySmall),
         ),
       ),
     );

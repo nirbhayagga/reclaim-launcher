@@ -542,4 +542,222 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dpadDismissHint => 'Влево: Закрыть • OK: Параметры';
+
+  @override
+  String get reclaimSettingsTitle => 'Fire TV & Reclaim';
+
+  @override
+  String get reclaimSectionSetup => 'Setup';
+
+  @override
+  String get reclaimImportProvision => 'Import provision.json';
+
+  @override
+  String reclaimProvisionNotFound(String paths) {
+    return 'Not found in $paths';
+  }
+
+  @override
+  String get reclaimStorageAccess => 'Storage access';
+
+  @override
+  String get reclaimAllowed => 'Allowed';
+
+  @override
+  String get reclaimAllow => 'Allow';
+
+  @override
+  String get reclaimSectionHomeScreen => 'Home screen';
+
+  @override
+  String get reclaimShortcutsRow => 'System settings row';
+
+  @override
+  String get reclaimRowPosition => 'Row position';
+
+  @override
+  String get reclaimShortcutsInRow => 'Shortcuts in the row';
+
+  @override
+  String get reclaimSectionInputs => 'HDMI inputs';
+
+  @override
+  String get reclaimInputsRow => 'Inputs row';
+
+  @override
+  String get reclaimHidden => 'Hidden';
+
+  @override
+  String get reclaimStandby => 'Standby';
+
+  @override
+  String get reclaimNoInputs => 'No HDMI inputs found. Fire TV sticks have none.';
+
+  @override
+  String get reclaimSwitchingMethod => 'Switching method';
+
+  @override
+  String get reclaimSectionSystemSettings => 'System settings';
+
+  @override
+  String get reclaimSectionFireOs => 'Fire OS';
+
+  @override
+  String get reclaimHideAmazonApps => 'Hide Amazon system apps';
+
+  @override
+  String get reclaimHideAmazonAppsHint => 'Hides them again, including ones you unhid';
+
+  @override
+  String reclaimHidAmazonApps(String count) {
+    return 'Hid $count Amazon apps';
+  }
+
+  @override
+  String get reclaimFireOsHomeInfo => 'Fire OS always sends the Home button to Amazon\'s home screen and has no setting for the default launcher. firetv-reclaim\'s HomeRedirect helper (set up over ADB) sends Home here instead, so this launcher acts as the home screen.';
+
+  @override
+  String get reclaimCancel => 'Cancel';
+
+  @override
+  String get reclaimOk => 'OK';
+
+  @override
+  String get reclaimImport => 'Import';
+
+  @override
+  String get reclaimImportProvisionQuestion => 'Import provision.json?';
+
+  @override
+  String get reclaimImportProvisionWarning => 'Settings, hidden apps and wallpaper from the file replace the current ones. If the file has categories, the home screen layout is replaced too.';
+
+  @override
+  String reclaimNoProvision(String paths) {
+    return 'No provision.json in $paths';
+  }
+
+  @override
+  String reclaimCouldNotRead(String path, String reason) {
+    return 'Couldn\'t read $path: $reason';
+  }
+
+  @override
+  String reclaimImportFailed(String error) {
+    return 'Import failed: $error';
+  }
+
+  @override
+  String get reclaimStorageDenied => 'Storage access was denied';
+
+  @override
+  String get reclaimShowOnHomeScreen => 'Show on the home screen';
+
+  @override
+  String get reclaimSwitchNow => 'Switch now';
+
+  @override
+  String get reclaimNoMethodCouldSwitch => 'No method could switch';
+
+  @override
+  String reclaimStartedWith(String strategy) {
+    return 'Started with $strategy';
+  }
+
+  @override
+  String get reclaimRowTop => 'Top';
+
+  @override
+  String get reclaimRowAfter1 => 'After the 1st row';
+
+  @override
+  String get reclaimRowAfter2 => 'After the 2nd row';
+
+  @override
+  String get reclaimRowAfter3 => 'After the 3rd row';
+
+  @override
+  String reclaimRowAfterN(String n) {
+    return 'After row $n';
+  }
+
+  @override
+  String get reclaimRowBottom => 'Bottom';
+
+  @override
+  String get reclaimMethodAuto => 'Automatic';
+
+  @override
+  String get reclaimMethodAmazonPlayer => 'Fire OS input player';
+
+  @override
+  String get reclaimMethodTunenowInputId => 'tunenow, inputId only';
+
+  @override
+  String get reclaimMethodTunenowInputIdSnake => 'tunenow, input_id only';
+
+  @override
+  String get reclaimMethodPassthrough => 'Standard intent';
+
+  @override
+  String get reclaimMethodTvview => 'Built-in player';
+
+  @override
+  String get reclaimMethodAmazonPlayerDesc => 'Amazon\'s PassthroughPlayerActivity with the input\'s channel URI';
+
+  @override
+  String get reclaimMethodTunenowDesc => 'tvinput://tunenow with both inputId and input_id';
+
+  @override
+  String get reclaimMethodPassthroughDesc => 'VIEW of the passthrough channel URI (stock Android TV)';
+
+  @override
+  String get reclaimMethodTvviewDesc => 'The input full screen in the launcher\'s own TvView. Back returns home';
+
+  @override
+  String get reclaimShortcutNetwork => 'Network';
+
+  @override
+  String get reclaimShortcutDisplay => 'Display';
+
+  @override
+  String get reclaimShortcutSound => 'Sound';
+
+  @override
+  String get reclaimShortcutApps => 'Apps';
+
+  @override
+  String get reclaimShortcutBluetooth => 'Bluetooth';
+
+  @override
+  String get reclaimShortcutScreensaver => 'Screensaver';
+
+  @override
+  String get reclaimShortcutDateTime => 'Date & time';
+
+  @override
+  String get reclaimShortcutLanguage => 'Language';
+
+  @override
+  String get reclaimShortcutStorage => 'Storage';
+
+  @override
+  String get reclaimShortcutDeveloper => 'Developer options';
+
+  @override
+  String get reclaimShortcutAbout => 'About';
+
+  @override
+  String get reclaimChooseFile => 'Choose a file';
+
+  @override
+  String get reclaimChoosePicture => 'Choose a picture';
+
+  @override
+  String get reclaimChooseWallpaper => 'Choose a wallpaper';
+
+  @override
+  String get reclaimNoMatchingFiles => 'No matching files in this folder.';
+
+  @override
+  String get reclaimCantPreview => 'Can\'t preview this file';
 }

@@ -1158,6 +1158,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Left: Dismiss • OK: Options'**
   String get dpadDismissHint;
+
+  /// No description provided for @reclaimSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire TV & Reclaim'**
+  String get reclaimSettingsTitle;
+
+  /// No description provided for @reclaimSectionSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup'**
+  String get reclaimSectionSetup;
+
+  /// No description provided for @reclaimImportProvision.
+  ///
+  /// In en, this message translates to:
+  /// **'Import provision.json'**
+  String get reclaimImportProvision;
+
+  /// No description provided for @reclaimProvisionNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found in {paths}'**
+  String reclaimProvisionNotFound(String paths);
+
+  /// No description provided for @reclaimStorageAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage access'**
+  String get reclaimStorageAccess;
+
+  /// No description provided for @reclaimAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get reclaimAllowed;
+
+  /// No description provided for @reclaimAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get reclaimAllow;
+
+  /// No description provided for @reclaimSectionHomeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen'**
+  String get reclaimSectionHomeScreen;
+
+  /// No description provided for @reclaimShortcutsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'System settings row'**
+  String get reclaimShortcutsRow;
+
+  /// No description provided for @reclaimRowPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Row position'**
+  String get reclaimRowPosition;
+
+  /// No description provided for @reclaimShortcutsInRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts in the row'**
+  String get reclaimShortcutsInRow;
+
+  /// No description provided for @reclaimSectionInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'HDMI inputs'**
+  String get reclaimSectionInputs;
+
+  /// No description provided for @reclaimInputsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Inputs row'**
+  String get reclaimInputsRow;
+
+  /// No description provided for @reclaimHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get reclaimHidden;
+
+  /// No description provided for @reclaimStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'Standby'**
+  String get reclaimStandby;
+
+  /// No description provided for @reclaimNoInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'No HDMI inputs found. Fire TV sticks have none.'**
+  String get reclaimNoInputs;
+
+  /// No description provided for @reclaimSwitchingMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching method'**
+  String get reclaimSwitchingMethod;
+
+  /// No description provided for @reclaimSectionSystemSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'System settings'**
+  String get reclaimSectionSystemSettings;
+
+  /// No description provided for @reclaimSectionFireOs.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire OS'**
+  String get reclaimSectionFireOs;
+
+  /// No description provided for @reclaimHideAmazonApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Amazon system apps'**
+  String get reclaimHideAmazonApps;
+
+  /// No description provided for @reclaimHideAmazonAppsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides them again, including ones you unhid'**
+  String get reclaimHideAmazonAppsHint;
+
+  /// No description provided for @reclaimHidAmazonApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Hid {count} Amazon apps'**
+  String reclaimHidAmazonApps(String count);
+
+  /// No description provided for @reclaimFireOsHomeInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire OS always sends the Home button to Amazon\'s home screen and has no setting for the default launcher. firetv-reclaim\'s HomeRedirect helper (set up over ADB) sends Home here instead, so this launcher acts as the home screen.'**
+  String get reclaimFireOsHomeInfo;
+
+  /// No description provided for @reclaimCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get reclaimCancel;
+
+  /// No description provided for @reclaimOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get reclaimOk;
+
+  /// No description provided for @reclaimImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get reclaimImport;
+
+  /// No description provided for @reclaimImportProvisionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Import provision.json?'**
+  String get reclaimImportProvisionQuestion;
+
+  /// No description provided for @reclaimImportProvisionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings, hidden apps and wallpaper from the file replace the current ones. If the file has categories, the home screen layout is replaced too.'**
+  String get reclaimImportProvisionWarning;
+
+  /// No description provided for @reclaimNoProvision.
+  ///
+  /// In en, this message translates to:
+  /// **'No provision.json in {paths}'**
+  String reclaimNoProvision(String paths);
+
+  /// No description provided for @reclaimCouldNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read {path}: {reason}'**
+  String reclaimCouldNotRead(String path, String reason);
+
+  /// No description provided for @reclaimImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String reclaimImportFailed(String error);
+
+  /// No description provided for @reclaimStorageDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage access was denied'**
+  String get reclaimStorageDenied;
+
+  /// No description provided for @reclaimShowOnHomeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the home screen'**
+  String get reclaimShowOnHomeScreen;
+
+  /// No description provided for @reclaimSwitchNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch now'**
+  String get reclaimSwitchNow;
+
+  /// No description provided for @reclaimNoMethodCouldSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'No method could switch'**
+  String get reclaimNoMethodCouldSwitch;
+
+  /// No description provided for @reclaimStartedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Started with {strategy}'**
+  String reclaimStartedWith(String strategy);
+
+  /// No description provided for @reclaimRowTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get reclaimRowTop;
+
+  /// No description provided for @reclaimRowAfter1.
+  ///
+  /// In en, this message translates to:
+  /// **'After the 1st row'**
+  String get reclaimRowAfter1;
+
+  /// No description provided for @reclaimRowAfter2.
+  ///
+  /// In en, this message translates to:
+  /// **'After the 2nd row'**
+  String get reclaimRowAfter2;
+
+  /// No description provided for @reclaimRowAfter3.
+  ///
+  /// In en, this message translates to:
+  /// **'After the 3rd row'**
+  String get reclaimRowAfter3;
+
+  /// No description provided for @reclaimRowAfterN.
+  ///
+  /// In en, this message translates to:
+  /// **'After row {n}'**
+  String reclaimRowAfterN(String n);
+
+  /// No description provided for @reclaimRowBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get reclaimRowBottom;
+
+  /// No description provided for @reclaimMethodAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get reclaimMethodAuto;
+
+  /// No description provided for @reclaimMethodAmazonPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire OS input player'**
+  String get reclaimMethodAmazonPlayer;
+
+  /// No description provided for @reclaimMethodTunenowInputId.
+  ///
+  /// In en, this message translates to:
+  /// **'tunenow, inputId only'**
+  String get reclaimMethodTunenowInputId;
+
+  /// No description provided for @reclaimMethodTunenowInputIdSnake.
+  ///
+  /// In en, this message translates to:
+  /// **'tunenow, input_id only'**
+  String get reclaimMethodTunenowInputIdSnake;
+
+  /// No description provided for @reclaimMethodPassthrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard intent'**
+  String get reclaimMethodPassthrough;
+
+  /// No description provided for @reclaimMethodTvview.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in player'**
+  String get reclaimMethodTvview;
+
+  /// No description provided for @reclaimMethodAmazonPlayerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon\'s PassthroughPlayerActivity with the input\'s channel URI'**
+  String get reclaimMethodAmazonPlayerDesc;
+
+  /// No description provided for @reclaimMethodTunenowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'tvinput://tunenow with both inputId and input_id'**
+  String get reclaimMethodTunenowDesc;
+
+  /// No description provided for @reclaimMethodPassthroughDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'VIEW of the passthrough channel URI (stock Android TV)'**
+  String get reclaimMethodPassthroughDesc;
+
+  /// No description provided for @reclaimMethodTvviewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The input full screen in the launcher\'s own TvView. Back returns home'**
+  String get reclaimMethodTvviewDesc;
+
+  /// No description provided for @reclaimShortcutNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get reclaimShortcutNetwork;
+
+  /// No description provided for @reclaimShortcutDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get reclaimShortcutDisplay;
+
+  /// No description provided for @reclaimShortcutSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get reclaimShortcutSound;
+
+  /// No description provided for @reclaimShortcutApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps'**
+  String get reclaimShortcutApps;
+
+  /// No description provided for @reclaimShortcutBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get reclaimShortcutBluetooth;
+
+  /// No description provided for @reclaimShortcutScreensaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Screensaver'**
+  String get reclaimShortcutScreensaver;
+
+  /// No description provided for @reclaimShortcutDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date & time'**
+  String get reclaimShortcutDateTime;
+
+  /// No description provided for @reclaimShortcutLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get reclaimShortcutLanguage;
+
+  /// No description provided for @reclaimShortcutStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get reclaimShortcutStorage;
+
+  /// No description provided for @reclaimShortcutDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer options'**
+  String get reclaimShortcutDeveloper;
+
+  /// No description provided for @reclaimShortcutAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get reclaimShortcutAbout;
+
+  /// No description provided for @reclaimChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get reclaimChooseFile;
+
+  /// No description provided for @reclaimChoosePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get reclaimChoosePicture;
+
+  /// No description provided for @reclaimChooseWallpaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a wallpaper'**
+  String get reclaimChooseWallpaper;
+
+  /// No description provided for @reclaimNoMatchingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching files in this folder.'**
+  String get reclaimNoMatchingFiles;
+
+  /// No description provided for @reclaimCantPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t preview this file'**
+  String get reclaimCantPreview;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

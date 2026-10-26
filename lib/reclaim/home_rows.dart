@@ -22,6 +22,7 @@ import 'package:provider/provider.dart';
 
 import 'inputs.dart';
 import 'reclaim_card.dart';
+import 'reclaim_l10n.dart';
 import 'reclaim_settings.dart';
 import 'reclaim_settings_page.dart';
 import 'settings_shortcuts.dart';
@@ -111,13 +112,13 @@ class SettingsShortcutsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ReclaimRow(
-        title: 'System settings',
+        title: reclaimL10n(context).reclaimSectionSystemSettings,
         cards: [
           for (final shortcut in shortcuts)
             ReclaimCard(
               key: ValueKey('shortcut_${shortcut.key}'),
               icon: shortcut.icon,
-              label: shortcut.label,
+              label: shortcut.label(reclaimL10n(context)),
               handleUpNavigationToSettings: isFirstSection,
               onPressed: () => context.read<ReclaimShortcutsService>().open(shortcut),
               onMenu: () => openReclaimSettings(context),
@@ -134,14 +135,14 @@ class InputsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ReclaimRow(
-        title: 'Inputs',
+        title: reclaimL10n(context).inputs,
         cards: [
           for (final entry in entries)
             ReclaimCard(
               key: ValueKey('input_${entry.input.id}'),
               icon: entry.input.icon,
               label: entry.name,
-              subtitle: entry.subtitle,
+              subtitle: entry.subtitle(reclaimL10n(context).reclaimStandby),
               dimmed: entry.dimmed,
               handleUpNavigationToSettings: isFirstSection,
               onPressed: () => context.read<ReclaimInputsService>().switchTo(entry.input,

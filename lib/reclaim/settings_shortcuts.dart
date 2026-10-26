@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import 'reclaim_channel.dart';
@@ -29,24 +30,40 @@ class SettingsShortcut {
 
   const SettingsShortcut(this.key, {this.action = '', this.component = ''});
 
-  static const Map<String, (String, IconData)> _presentation = {
-    'settings': ('Settings', Icons.settings),
-    'network': ('Network', Icons.wifi),
-    'display': ('Display', Icons.tv),
-    'sound': ('Sound', Icons.volume_up),
-    'apps': ('Apps', Icons.apps),
-    'bluetooth': ('Bluetooth', Icons.bluetooth),
-    'screensaver': ('Screensaver', Icons.nights_stay),
-    'date': ('Date & time', Icons.schedule),
-    'language': ('Language', Icons.language),
-    'accessibility': ('Accessibility', Icons.accessibility_new),
-    'storage': ('Storage', Icons.sd_storage),
-    'developer': ('Developer options', Icons.developer_mode),
-    'about': ('About', Icons.info_outline),
+  static const Map<String, IconData> _icons = {
+    'settings': Icons.settings,
+    'network': Icons.wifi,
+    'display': Icons.tv,
+    'sound': Icons.volume_up,
+    'apps': Icons.apps,
+    'bluetooth': Icons.bluetooth,
+    'screensaver': Icons.nights_stay,
+    'date': Icons.schedule,
+    'language': Icons.language,
+    'accessibility': Icons.accessibility_new,
+    'storage': Icons.sd_storage,
+    'developer': Icons.developer_mode,
+    'about': Icons.info_outline,
   };
 
-  String get label => _presentation[key]?.$1 ?? key;
-  IconData get icon => _presentation[key]?.$2 ?? Icons.settings;
+  String label(AppLocalizations l) => switch (key) {
+        'settings' => l.settings,
+        'network' => l.reclaimShortcutNetwork,
+        'display' => l.reclaimShortcutDisplay,
+        'sound' => l.reclaimShortcutSound,
+        'apps' => l.reclaimShortcutApps,
+        'bluetooth' => l.reclaimShortcutBluetooth,
+        'screensaver' => l.reclaimShortcutScreensaver,
+        'date' => l.reclaimShortcutDateTime,
+        'language' => l.reclaimShortcutLanguage,
+        'accessibility' => l.accessibility,
+        'storage' => l.reclaimShortcutStorage,
+        'developer' => l.reclaimShortcutDeveloper,
+        'about' => l.reclaimShortcutAbout,
+        _ => key,
+      };
+
+  IconData get icon => _icons[key] ?? Icons.settings;
 }
 
 /// The settings shortcuts available on this device, loaded once from the platform.

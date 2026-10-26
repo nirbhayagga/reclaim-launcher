@@ -18,6 +18,7 @@
 
 import 'dart:io';
 
+import 'package:flauncher/l10n/app_localizations_en.dart';
 import 'package:flauncher/reclaim/home_rows.dart';
 import 'package:flauncher/reclaim/inputs.dart';
 import 'package:flauncher/reclaim/reclaim_card.dart';
@@ -94,11 +95,11 @@ void main() {
   test('cards show the port state: standby in the subtitle, disconnected dimmed', () {
     final entries = inputEntries([...inputs, TvInput.fromMap(_hdmi3Map)]);
     final byId = {for (final e in entries) e.input.id: e};
-    expect(byId[_hdmi1]!.subtitle, 'Blu-ray · Standby');
+    expect(byId[_hdmi1]!.subtitle(), 'Blu-ray · Standby');
     expect(byId[_hdmi1]!.dimmed, isFalse);
-    expect(byId[_hdmi3]!.subtitle, '');
+    expect(byId[_hdmi3]!.subtitle(), '');
     expect(byId[_hdmi3]!.dimmed, isTrue);
-    expect(byId[_hdmi2]!.subtitle, '');
+    expect(byId[_hdmi2]!.subtitle(), '');
     expect(byId[_hdmi2]!.dimmed, isFalse);
   });
 
@@ -155,11 +156,12 @@ void main() {
     });
 
     test('every method has a label, and auto describes its order', () {
+      final l = AppLocalizationsEn();
       for (final method in ReclaimSettings.inputSwitchMethods.skip(1)) {
-        expect(inputSwitchMethodLabel(method), isNot('Automatic'), reason: method);
+        expect(inputSwitchMethodLabel(method, l), isNot('Automatic'), reason: method);
       }
-      expect(inputSwitchMethodLabel('tvview'), 'Built-in player');
-      expect(inputSwitchMethodDescription('auto'),
+      expect(inputSwitchMethodLabel('tvview', l), 'Built-in player');
+      expect(inputSwitchMethodDescription('auto', l),
           'Fire OS input player → tvinput://tunenow → Standard intent → Built-in player');
     });
   });

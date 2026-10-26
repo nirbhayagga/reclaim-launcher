@@ -234,5 +234,125 @@
     "noBlockedAppsDesc": "All applications are currently allowed to show notifications",
     "notificationsAllowed": "Notifications Allowed",
     "notificationsBlocked": "Notifications Blocked",
-    "dpadDismissHint": "Left: Dismiss • OK: Options"
+    "dpadDismissHint": "Left: Dismiss • OK: Options",
+    "reclaimSettingsTitle": "Fire TV & Reclaim",
+    "reclaimSectionSetup": "Setup",
+    "reclaimImportProvision": "Import provision.json",
+    "reclaimProvisionNotFound": "Not found in {paths}",
+    "@reclaimProvisionNotFound": {
+        "placeholders": {
+            "paths": {
+                "type": "String"
+            }
+        }
+    },
+    "reclaimStorageAccess": "Storage access",
+    "reclaimAllowed": "Allowed",
+    "reclaimAllow": "Allow",
+    "reclaimSectionHomeScreen": "Home screen",
+    "reclaimShortcutsRow": "System settings row",
+    "reclaimRowPosition": "Row position",
+    "reclaimShortcutsInRow": "Shortcuts in the row",
+    "reclaimSectionInputs": "HDMI inputs",
+    "reclaimInputsRow": "Inputs row",
+    "reclaimHidden": "Hidden",
+    "reclaimStandby": "Standby",
+    "reclaimNoInputs": "No HDMI inputs found. Fire TV sticks have none.",
+    "reclaimSwitchingMethod": "Switching method",
+    "reclaimSectionSystemSettings": "System settings",
+    "reclaimSectionFireOs": "Fire OS",
+    "reclaimHideAmazonApps": "Hide Amazon system apps",
+    "reclaimHideAmazonAppsHint": "Hides them again, including ones you unhid",
+    "reclaimHidAmazonApps": "Hid {count} Amazon apps",
+    "@reclaimHidAmazonApps": {
+        "placeholders": {
+            "count": {
+                "type": "String"
+            }
+        }
+    },
+    "reclaimFireOsHomeInfo": "Fire OS always sends the Home button to Amazon's home screen and has no setting for the default launcher. firetv-reclaim's HomeRedirect helper (set up over ADB) sends Home here instead, so this launcher acts as the home screen.",
+    "reclaimCancel": "Cancel",
+    "reclaimOk": "OK",
+    "reclaimImport": "Import",
+    "reclaimImportProvisionQuestion": "Import provision.json?",
+    "reclaimImportProvisionWarning": "Settings, hidden apps and wallpaper from the file replace the current ones. If the file has categories, the home screen layout is replaced too.",
+    "reclaimNoProvision": "No provision.json in {paths}",
+    "@reclaimNoProvision": {
+        "placeholders": {
+            "paths": {
+                "type": "String"
+            }
+        }
+    },
+    "reclaimCouldNotRead": "Couldn't read {path}: {reason}",
+    "@reclaimCouldNotRead": {
+        "placeholders": {
+            "path": {
+                "type": "String"
+            },
+            "reason": {
+                "type": "String"
+            }
+        }
+    },
+    "reclaimImportFailed": "Import failed: {error}",
+    "@reclaimImportFailed": {
+        "placeholders": {
+            "error": {
+                "type": "String"
+            }
+        }
+    },
+    "reclaimStorageDenied": "Storage access was denied",
+    "reclaimShowOnHomeScreen": "Show on the home screen",
+    "reclaimSwitchNow": "Switch now",
+    "reclaimNoMethodCouldSwitch": "No method could switch",
+    "reclaimStartedWith": "Started with {strategy}",
+    "@reclaimStartedWith": {
+        "placeholders": {
+            "strategy": {
+                "type": "String"
+            }
+        }
+    },
+    "reclaimRowTop": "Top",
+    "reclaimRowAfter1": "After the 1st row",
+    "reclaimRowAfter2": "After the 2nd row",
+    "reclaimRowAfter3": "After the 3rd row",
+    "reclaimRowAfterN": "After row {n}",
+    "@reclaimRowAfterN": {
+        "placeholders": {
+            "n": {
+                "type": "String"
+            }
+        }
+    },
+    "reclaimRowBottom": "Bottom",
+    "reclaimMethodAuto": "Automatic",
+    "reclaimMethodAmazonPlayer": "Fire OS input player",
+    "reclaimMethodTunenowInputId": "tunenow, inputId only",
+    "reclaimMethodTunenowInputIdSnake": "tunenow, input_id only",
+    "reclaimMethodPassthrough": "Standard intent",
+    "reclaimMethodTvview": "Built-in player",
+    "reclaimMethodAmazonPlayerDesc": "Amazon's PassthroughPlayerActivity with the input's channel URI",
+    "reclaimMethodTunenowDesc": "tvinput://tunenow with both inputId and input_id",
+    "reclaimMethodPassthroughDesc": "VIEW of the passthrough channel URI (stock Android TV)",
+    "reclaimMethodTvviewDesc": "The input full screen in the launcher's own TvView. Back returns home",
+    "reclaimShortcutNetwork": "Network",
+    "reclaimShortcutDisplay": "Display",
+    "reclaimShortcutSound": "Sound",
+    "reclaimShortcutApps": "Apps",
+    "reclaimShortcutBluetooth": "Bluetooth",
+    "reclaimShortcutScreensaver": "Screensaver",
+    "reclaimShortcutDateTime": "Date & time",
+    "reclaimShortcutLanguage": "Language",
+    "reclaimShortcutStorage": "Storage",
+    "reclaimShortcutDeveloper": "Developer options",
+    "reclaimShortcutAbout": "About",
+    "reclaimChooseFile": "Choose a file",
+    "reclaimChoosePicture": "Choose a picture",
+    "reclaimChooseWallpaper": "Choose a wallpaper",
+    "reclaimNoMatchingFiles": "No matching files in this folder.",
+    "reclaimCantPreview": "Can't preview this file"
 }

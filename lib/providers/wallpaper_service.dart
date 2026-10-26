@@ -23,6 +23,7 @@ import 'package:flauncher/flauncher_channel.dart';
 import 'package:flauncher/gradients.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/reclaim/file_browser.dart';
+import 'package:flauncher/reclaim/reclaim_l10n.dart';
 import 'package:flauncher/reclaim/reclaim_channel.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:path_provider/path_provider.dart';
@@ -146,7 +147,7 @@ class WallpaperService extends ChangeNotifier {
       throw NoFileExplorerException();
     }
 
-    final pickedFile = await ReclaimFilePicker.pickImage(context, title: "Choose a wallpaper");
+    final pickedFile = await ReclaimFilePicker.pickImage(context, title: reclaimL10n(context).reclaimChooseWallpaper);
     if (pickedFile != null) {
       await _saveFrom(pickedFile, targetFile);
     }

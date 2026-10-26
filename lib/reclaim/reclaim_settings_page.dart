@@ -18,6 +18,7 @@
 
 import 'dart:io';
 
+import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
@@ -30,6 +31,7 @@ import 'amazon_apps.dart';
 import 'inputs.dart';
 import 'provision_service.dart';
 import 'reclaim_channel.dart';
+import 'reclaim_l10n.dart';
 import 'reclaim_settings.dart';
 import 'settings_shortcuts.dart';
 
@@ -70,25 +72,26 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(color: Colors.white54);
+    final l = reclaimL10n(context);
 
     return Column(
       children: [
-        Text("Fire TV & Reclaim", style: theme.textTheme.titleLarge),
+        Text(l.reclaimSettingsTitle, style: theme.textTheme.titleLarge),
         const Divider(),
         Expanded(
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _section(theme, "Setup"),
+                _section(theme, l.reclaimSectionSetup),
                 FocusableSettingsTile(
                   autofocus: true,
                   leading: const Icon(Icons.file_download_outlined),
                   title: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Import provision.json", style: theme.textTheme.bodyMedium),
-                      Text(_provisionFile?.path ?? "Not found in ${_provisionPaths.join(" or ")}", style: small),
+                      Text(l.reclaimImportProvision, style: theme.textTheme.bodyMedium),
+                      Text(_provisionFile?.path ?? l.reclaimProvisionNotFound(_provisionPaths.join(", ")), style: small),
                     ],
                   ),
                   onPressed: () => _confirmProvisionImport(context),
@@ -98,9 +101,9 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
                     _storageGranted == true ? Icons.folder_open : Icons.folder_off_outlined,
                     color: _storageGranted == true ? Colors.green : Colors.orange,
                   ),
-                  title: Text("Storage access", style: theme.textTheme.bodyMedium),
+                  title: Text(l.reclaimStorageAccess, style: theme.textTheme.bodyMedium),
                   trailing: Text(
-                    _storageGranted == null ? "" : (_storageGranted! ? "Allowed" : "Allow"),
+                    _storageGranted == null ? "" : (_storageGranted! ? l.reclaimAllowed : l.reclaimAllow),
                     style: small,
                   ),
                   onPressed: () async {
@@ -124,24 +127,25 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
     final settings = context.watch<ReclaimSettings?>();
     final shortcuts = context.watch<ReclaimShortcutsService?>();
     if (settings == null || shortcuts == null) return const [];
+    final l = reclaimL10n(context);
     return [
-      _section(theme, "Home screen"),
+      _section(theme, l.reclaimSectionHomeScreen),
       RoundedSwitchListTile(
         value: settings.shortcutsRow,
         onChanged: settings.setShortcutsRow,
-        title: Text("System settings row", style: theme.textTheme.bodyMedium),
+        title: Text(l.reclaimShortcutsRow, style: theme.textTheme.bodyMedium),
         secondary: const Icon(Icons.settings_suggest_outlined),
       ),
       if (settings.shortcutsRow) ...[
         FocusableSettingsTile(
           leading: const Icon(Icons.vertical_align_center),
-          title: Text("Row position", style: theme.textTheme.bodyMedium),
-          trailing: Text(rowPositionLabel(settings.shortcutsRowOrder), style: small),
+          title: Text(l.reclaimRowPosition, style: theme.textTheme.bodyMedium),
+          trailing: Text(rowPositionLabel(settings.shortcutsRowOrder, l), style: small),
           onPressed: () => _chooseRowPosition(context, settings.shortcutsRowOrder, settings.setShortcutsRowOrder),
         ),
         FocusableSettingsTile(
           leading: const Icon(Icons.checklist),
-          title: Text("Shortcuts in the row", style: theme.textTheme.bodyMedium),
+          title: Text(l.reclaimShortcutsInRow, style: theme.textTheme.bodyMedium),
           trailing: Text("${shortcuts.pick(settings.shortcutsRowItems).length}", style: small),
           onPressed: () => _chooseShortcuts(context, settings, shortcuts),
         ),
@@ -155,19 +159,20 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
     if (settings == null || inputs == null) return const [];
     final hidden = settings.hiddenInputs;
     final entries = inputEntries(inputs.inputs, names: settings.inputNames);
+    final l = reclaimL10n(context);
     return [
-      _section(theme, "HDMI inputs"),
+      _section(theme, l.reclaimSectionInputs),
       RoundedSwitchListTile(
         value: settings.inputsRow,
         onChanged: settings.setInputsRow,
-        title: Text("Inputs row", style: theme.textTheme.bodyMedium),
+        title: Text(l.reclaimInputsRow, style: theme.textTheme.bodyMedium),
         secondary: const Icon(Icons.settings_input_hdmi),
       ),
       if (settings.inputsRow)
         FocusableSettingsTile(
           leading: const Icon(Icons.vertical_align_center),
-          title: Text("Row position", style: theme.textTheme.bodyMedium),
-          trailing: Text(rowPositionLabel(settings.inputsRowOrder), style: small),
+          title: Text(l.reclaimRowPosition, style: theme.textTheme.bodyMedium),
+          trailing: Text(rowPositionLabel(settings.inputsRowOrder, l), style: small),
           onPressed: () => _chooseRowPosition(context, settings.inputsRowOrder, settings.setInputsRowOrder),
         ),
       for (final entry in entries)
@@ -180,7 +185,7 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
               Text([entry.input.label, if (entry.device.isNotEmpty) entry.device].join(" · "), style: small),
             ],
           ),
-          trailing: Text(hidden.contains(entry.input.id) ? "Hidden" : "", style: small),
+          trailing: Text(hidden.contains(entry.input.id) ? l.reclaimHidden : "", style: small),
           onPressed: () => showDialog<void>(
             context: context,
             builder: (_) => _InputDialog(entry: entry, settings: settings, inputs: inputs),
@@ -189,13 +194,13 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
       if (inputs.loaded && entries.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text("No HDMI inputs found. Fire TV sticks have none.", style: small),
+          child: Text(l.reclaimNoInputs, style: small),
         ),
       if (entries.isNotEmpty)
         FocusableSettingsTile(
           leading: const Icon(Icons.swap_horiz),
-          title: Text("Switching method", style: theme.textTheme.bodyMedium),
-          trailing: Text(inputSwitchMethodLabel(settings.inputSwitchMethod), style: small),
+          title: Text(l.reclaimSwitchingMethod, style: theme.textTheme.bodyMedium),
+          trailing: Text(inputSwitchMethodLabel(settings.inputSwitchMethod, l), style: small),
           onPressed: () => _chooseSwitchMethod(context, settings),
         ),
     ];
@@ -203,17 +208,18 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
 
   Future<void> _chooseSwitchMethod(BuildContext context, ReclaimSettings settings) async {
     final current = settings.inputSwitchMethod;
+    final l = reclaimL10n(context);
     final chosen = await showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text("Switching method"),
+        title: Text(l.reclaimSwitchingMethod),
         children: [
           for (final method in ReclaimSettings.inputSwitchMethods)
             ListTile(
               autofocus: method == current,
               leading: Icon(method == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-              title: Text(inputSwitchMethodLabel(method)),
-              subtitle: Text(inputSwitchMethodDescription(method)),
+              title: Text(inputSwitchMethodLabel(method, l)),
+              subtitle: Text(inputSwitchMethodDescription(method, l)),
               onTap: () => Navigator.of(dialogContext).pop(method),
             ),
         ],
@@ -225,12 +231,13 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
   List<Widget> _systemSettingsSection(BuildContext context, ThemeData theme) {
     final shortcuts = context.watch<ReclaimShortcutsService?>();
     if (shortcuts == null || shortcuts.available.isEmpty) return const [];
+    final l = reclaimL10n(context);
     return [
-      _section(theme, "System settings"),
+      _section(theme, l.reclaimSectionSystemSettings),
       for (final shortcut in shortcuts.available)
         FocusableSettingsTile(
           leading: Icon(shortcut.icon),
-          title: Text(shortcut.label, style: theme.textTheme.bodyMedium),
+          title: Text(shortcut.label(l), style: theme.textTheme.bodyMedium),
           trailing: const Icon(Icons.open_in_new, size: 16),
           onPressed: () => shortcuts.open(shortcut),
         ),
@@ -239,16 +246,17 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
 
   List<Widget> _fireOsSection(BuildContext context, ThemeData theme, TextStyle? small) {
     final settings = context.watch<ReclaimSettings?>();
+    final l = reclaimL10n(context);
     return [
-      _section(theme, "Fire OS"),
+      _section(theme, l.reclaimSectionFireOs),
       if (settings != null)
         FocusableSettingsTile(
           leading: const Icon(Icons.visibility_off_outlined),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Hide Amazon system apps", style: theme.textTheme.bodyMedium),
-              Text("Hides them again, including ones you unhid", style: small),
+              Text(l.reclaimHideAmazonApps, style: theme.textTheme.bodyMedium),
+              Text(l.reclaimHideAmazonAppsHint, style: small),
             ],
           ),
           onPressed: () async {
@@ -256,7 +264,7 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
                 ownPackage: ReclaimDevice.packageName, ignoreSeen: true);
             if (context.mounted) {
               ScaffoldMessenger.maybeOf(context)
-                  ?.showSnackBar(SnackBar(content: Text("Hid $count Amazon apps")));
+                  ?.showSnackBar(SnackBar(content: Text(l.reclaimHidAmazonApps('$count'))));
             }
           },
         ),
@@ -265,16 +273,17 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
   }
 
   Future<void> _chooseRowPosition(BuildContext context, int current, Future<void> Function(int) onChosen) async {
+    final l = reclaimL10n(context);
     final chosen = await showDialog<int>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text("Row position"),
+        title: Text(l.reclaimRowPosition),
         children: [
           for (final order in rowPositions)
             ListTile(
               autofocus: order == current || (current > 3 && order == ReclaimSettings.bottom),
               leading: Icon(order == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-              title: Text(rowPositionLabel(order)),
+              title: Text(rowPositionLabel(order, l)),
               onTap: () => Navigator.of(dialogContext).pop(order),
             ),
         ],
@@ -286,11 +295,12 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
   Future<void> _chooseShortcuts(
       BuildContext context, ReclaimSettings settings, ReclaimShortcutsService shortcuts) async {
     final selected = settings.shortcutsRowItems.toSet();
+    final l = reclaimL10n(context);
     final result = await showDialog<Set<String>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text("Shortcuts in the row"),
+          title: Text(l.reclaimShortcutsInRow),
           content: SizedBox(
             width: 320,
             child: ListView(
@@ -301,7 +311,7 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
                     autofocus: index == 0,
                     value: selected.contains(shortcut.key),
                     secondary: Icon(shortcut.icon),
-                    title: Text(shortcut.label),
+                    title: Text(shortcut.label(l)),
                     onChanged: (value) => setState(() {
                       value == true ? selected.add(shortcut.key) : selected.remove(shortcut.key);
                     }),
@@ -310,8 +320,8 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text("Cancel")),
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(selected), child: const Text("Save")),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l.reclaimCancel)),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(selected), child: Text(l.save)),
           ],
         ),
       ),
@@ -331,17 +341,15 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
       );
 
   Future<void> _confirmProvisionImport(BuildContext context) async {
+    final l = reclaimL10n(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text("Import provision.json?"),
-        content: const Text(
-          "Settings, hidden apps and wallpaper from the file replace the current ones. "
-          "If the file has categories, the home screen layout is replaced too.",
-        ),
+        title: Text(l.reclaimImportProvisionQuestion),
+        content: Text(l.reclaimImportProvisionWarning),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text("Cancel")),
-          TextButton(autofocus: true, onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text("Import")),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.reclaimCancel)),
+          TextButton(autofocus: true, onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l.reclaimImport)),
         ],
       ),
     );
@@ -354,12 +362,12 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
       if (file == null) {
         if (!await ReclaimChannel.instance.hasStoragePermission() &&
             !await ReclaimChannel.instance.requestStoragePermission()) {
-          throw const FileSystemException("Storage access was denied");
+          throw FileSystemException(l.reclaimStorageDenied);
         }
         file = await ProvisionService.locate(storageGranted: true);
       }
       if (file == null) {
-        throw FileSystemException("No provision.json in ${_provisionPaths.join(" or ")}");
+        throw FileSystemException(l.reclaimNoProvision(_provisionPaths.join(", ")));
       }
       if (!context.mounted) return;
       final appsService = context.read<AppsService>();
@@ -373,9 +381,11 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
       await appsService.refreshState();
       message = result.summary();
     } on FileSystemException catch (e) {
-      message = "Couldn't read ${e.path ?? ProvisionService.defaultPath}: ${e.osError?.message ?? e.message}";
+      message = e.path == null && e.osError == null
+          ? e.message
+          : l.reclaimCouldNotRead(e.path ?? ProvisionService.defaultPath, e.osError?.message ?? e.message);
     } catch (e) {
-      message = "Import failed: $e";
+      message = l.reclaimImportFailed('$e');
     }
     await _refreshStorage();
     if (!context.mounted) return;
@@ -385,7 +395,7 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
         title: const Text("provision.json"),
         content: Text(message),
         actions: [
-          TextButton(autofocus: true, onPressed: () => Navigator.of(dialogContext).pop(), child: const Text("OK")),
+          TextButton(autofocus: true, onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l.reclaimOk)),
         ],
       ),
     );
@@ -395,13 +405,13 @@ class _ReclaimSettingsPageState extends State<ReclaimSettingsPage> {
 /// Positions offered for the fork's home rows: section indexes, as in ReclaimHomeRows.
 const List<int> rowPositions = [0, 1, 2, 3, ReclaimSettings.bottom];
 
-String rowPositionLabel(int order) => switch (order) {
-      0 => "Top",
-      1 => "After the 1st row",
-      2 => "After the 2nd row",
-      3 => "After the 3rd row",
-      >= ReclaimSettings.bottom => "Bottom",
-      _ => "After row $order",
+String rowPositionLabel(int order, AppLocalizations l) => switch (order) {
+      0 => l.reclaimRowTop,
+      1 => l.reclaimRowAfter1,
+      2 => l.reclaimRowAfter2,
+      3 => l.reclaimRowAfter3,
+      >= ReclaimSettings.bottom => l.reclaimRowBottom,
+      _ => l.reclaimRowAfterN('$order'),
     };
 
 /// Explains why Fire OS has no default-launcher or Home Button Fix settings.
@@ -412,33 +422,31 @@ class ReclaimFireOsHomeInfo extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         child: Text(
-          "Fire OS always sends the Home button to Amazon's home screen and has no setting for "
-          "the default launcher. firetv-reclaim's HomeRedirect helper (set up over ADB) sends "
-          "Home here instead, so this launcher acts as the home screen.",
+          reclaimL10n(context).reclaimFireOsHomeInfo,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white54),
           textAlign: TextAlign.center,
         ),
       );
 }
 
-String inputSwitchMethodLabel(String method) => switch (method) {
-      'amazon_player' => "Fire OS input player",
+String inputSwitchMethodLabel(String method, AppLocalizations l) => switch (method) {
+      'amazon_player' => l.reclaimMethodAmazonPlayer,
       'tunenow' => "tvinput://tunenow",
-      'tunenow_inputId' => "tunenow, inputId only",
-      'tunenow_input_id' => "tunenow, input_id only",
-      'passthrough' => "Standard intent",
-      'tvview' => "Built-in player",
-      _ => "Automatic",
+      'tunenow_inputId' => l.reclaimMethodTunenowInputId,
+      'tunenow_input_id' => l.reclaimMethodTunenowInputIdSnake,
+      'passthrough' => l.reclaimMethodPassthrough,
+      'tvview' => l.reclaimMethodTvview,
+      _ => l.reclaimMethodAuto,
     };
 
-String inputSwitchMethodDescription(String method) => switch (method) {
-      'amazon_player' => "Amazon's PassthroughPlayerActivity with the input's channel URI",
-      'tunenow' => "tvinput://tunenow with both inputId and input_id",
+String inputSwitchMethodDescription(String method, AppLocalizations l) => switch (method) {
+      'amazon_player' => l.reclaimMethodAmazonPlayerDesc,
+      'tunenow' => l.reclaimMethodTunenowDesc,
       'tunenow_inputId' => "tvinput://tunenow?inputId=<id>",
       'tunenow_input_id' => "tvinput://tunenow?input_id=<id>",
-      'passthrough' => "VIEW of the passthrough channel URI (stock Android TV)",
-      'tvview' => "The input full screen in the launcher's own TvView. Back returns home",
-      _ => ReclaimSettings.inputSwitchAutoChain.map(inputSwitchMethodLabel).join(" → "),
+      'passthrough' => l.reclaimMethodPassthroughDesc,
+      'tvview' => l.reclaimMethodTvviewDesc,
+      _ => ReclaimSettings.inputSwitchAutoChain.map((m) => inputSwitchMethodLabel(m, l)).join(" → "),
     };
 
 /// Rename, hide or try an input.
@@ -475,6 +483,7 @@ class _InputDialogState extends State<_InputDialog> {
   @override
   Widget build(BuildContext context) {
     final input = widget.entry.input;
+    final l = reclaimL10n(context);
     return AlertDialog(
       title: Text(widget.entry.name),
       content: SizedBox(
@@ -485,7 +494,7 @@ class _InputDialogState extends State<_InputDialog> {
           children: [
             TextField(
               controller: _name,
-              decoration: InputDecoration(labelText: "Name", hintText: displayName(input, const {})),
+              decoration: InputDecoration(labelText: l.name, hintText: displayName(input, const {})),
               textCapitalization: TextCapitalization.sentences,
               onSubmitted: (_) => _save(),
             ),
@@ -493,7 +502,7 @@ class _InputDialogState extends State<_InputDialog> {
               autofocus: true,
               contentPadding: EdgeInsets.zero,
               value: _shown,
-              title: const Text("Show on the home screen"),
+              title: Text(l.reclaimShowOnHomeScreen),
               onChanged: (value) => setState(() => _shown = value ?? true),
             ),
             Text(input.id, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white38)),
@@ -510,12 +519,14 @@ class _InputDialogState extends State<_InputDialog> {
           onPressed: () async {
             final strategy = await widget.inputs
                 .switchTo(input, method: widget.settings.inputSwitchMethod, name: widget.entry.name);
-            if (mounted) setState(() => _tested = strategy == null ? "No method could switch" : "Started with $strategy");
+            if (mounted) {
+              setState(() => _tested = strategy == null ? l.reclaimNoMethodCouldSwitch : l.reclaimStartedWith(strategy));
+            }
           },
-          child: const Text("Switch now"),
+          child: Text(l.reclaimSwitchNow),
         ),
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
-        TextButton(onPressed: _save, child: const Text("Save")),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.reclaimCancel)),
+        TextButton(onPressed: _save, child: Text(l.save)),
       ],
     );
   }
