@@ -141,9 +141,10 @@ class ReclaimInputsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Switches to [input]. Returns the strategy that worked, or null.
-  Future<String?> switchTo(TvInput input, {String? method}) async {
-    final strategy = await _channel.switchInput(input.id, method: method);
+  /// Switches to [input]. [name] is what the launcher calls it, shown by the built-in player.
+  /// Returns the strategy that worked, or null.
+  Future<String?> switchTo(TvInput input, {String? method, String? name}) async {
+    final strategy = await _channel.switchInput(input.id, method: method, name: name);
     debugPrint('Reclaim: input ${input.id} via ${strategy ?? 'nothing'}');
     return strategy;
   }

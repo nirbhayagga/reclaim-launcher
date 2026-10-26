@@ -1173,7 +1173,7 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean launchTvInput(String inputId) {
-        // Reclaim: Fire OS's input player first, then the standard passthrough intent (ReclaimInputs).
+        // Reclaim: Fire OS's input player, the standard intents, then a TvView (ReclaimInputs).
         return com.leanbitlab.ltvL.reclaim.ReclaimInputs.launch(this, inputId);
     }
 

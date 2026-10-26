@@ -93,9 +93,11 @@ class ReclaimChannel {
   }
 
   /// Switches to input [id]. [method] is `auto` or a single strategy; null uses the saved setting.
+  /// [name] labels the input in the built-in player's messages; null uses the system label.
   /// Resolves to the strategy that started an activity, or null if none did.
-  Future<String?> switchInput(String id, {String? method}) async {
-    final result = await _invoke<Map<dynamic, dynamic>>('switchInput', {'id': id, 'method': method});
+  Future<String?> switchInput(String id, {String? method, String? name}) async {
+    final result =
+        await _invoke<Map<dynamic, dynamic>>('switchInput', {'id': id, 'method': method, 'name': name});
     return result?['ok'] == true ? result!['strategy'] as String? : null;
   }
 

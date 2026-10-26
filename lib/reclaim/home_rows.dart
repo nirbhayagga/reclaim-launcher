@@ -143,9 +143,8 @@ class InputsRow extends StatelessWidget {
               label: entry.name,
               subtitle: entry.device,
               handleUpNavigationToSettings: isFirstSection,
-              onPressed: () => context
-                  .read<ReclaimInputsService>()
-                  .switchTo(entry.input, method: context.read<ReclaimSettings?>()?.inputSwitchMethod),
+              onPressed: () => context.read<ReclaimInputsService>().switchTo(entry.input,
+                  method: context.read<ReclaimSettings?>()?.inputSwitchMethod, name: entry.name),
               onMenu: () => openReclaimSettings(context),
             ),
         ],

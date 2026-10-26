@@ -406,6 +406,7 @@ String inputSwitchMethodLabel(String method) => switch (method) {
       'tunenow_inputId' => "tunenow, inputId only",
       'tunenow_input_id' => "tunenow, input_id only",
       'passthrough' => "Standard intent",
+      'tvview' => "Built-in player",
       _ => "Automatic",
     };
 
@@ -415,7 +416,8 @@ String inputSwitchMethodDescription(String method) => switch (method) {
       'tunenow_inputId' => "tvinput://tunenow?inputId=<id>",
       'tunenow_input_id' => "tvinput://tunenow?input_id=<id>",
       'passthrough' => "VIEW of the passthrough channel URI (stock Android TV)",
-      _ => "Fire OS input player, then tunenow, then the standard intent",
+      'tvview' => "The input full screen in the launcher's own TvView. Back returns home",
+      _ => ReclaimSettings.inputSwitchAutoChain.map(inputSwitchMethodLabel).join(" → "),
     };
 
 /// Rename, hide or try an input.
@@ -485,7 +487,8 @@ class _InputDialogState extends State<_InputDialog> {
       actions: [
         TextButton(
           onPressed: () async {
-            final strategy = await widget.inputs.switchTo(input, method: widget.settings.inputSwitchMethod);
+            final strategy = await widget.inputs
+                .switchTo(input, method: widget.settings.inputSwitchMethod, name: widget.entry.name);
             if (mounted) setState(() => _tested = strategy == null ? "No method could switch" : "Started with $strategy");
           },
           child: const Text("Switch now"),

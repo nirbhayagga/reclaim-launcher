@@ -33,10 +33,14 @@ class ReclaimSettings extends ChangeNotifier {
   static const inputsHiddenKey = 'reclaim_inputs_hidden';
   static const inputSwitchMethodKey = 'reclaim_input_switch_method';
 
-  /// Input switching strategies (see ReclaimInputs.java). `auto` tries the first three in order.
+  /// Input switching strategies (see ReclaimInputs.java): `auto`, or one strategy forced.
   static const List<String> inputSwitchMethods = [
-    'auto', 'amazon_player', 'tunenow', 'tunenow_inputId', 'tunenow_input_id', 'passthrough',
+    'auto', 'amazon_player', 'tunenow', 'tunenow_inputId', 'tunenow_input_id', 'passthrough', 'tvview',
   ];
+
+  /// What `auto` tries, in order (ReclaimInputs.AUTO_CHAIN). `tvview` is the launcher's own
+  /// full-screen TvView, the only one that works on Fire TV Edition TVs without Amazon's permission.
+  static const List<String> inputSwitchAutoChain = ['amazon_player', 'tunenow', 'passthrough', 'tvview'];
 
   /// Row positions are section indexes, like Continue Watching's; anything past the last section
   /// puts the row at the bottom.

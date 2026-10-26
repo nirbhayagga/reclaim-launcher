@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flauncher/reclaim/home_rows.dart';
 import 'package:flauncher/reclaim/inputs.dart';
 import 'package:flauncher/reclaim/reclaim_card.dart';
 import 'package:flauncher/reclaim/reclaim_channel.dart';
 import 'package:flauncher/reclaim/reclaim_settings.dart';
+import 'package:flauncher/reclaim/reclaim_settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,16 +25,23 @@ final _platformInputs = [
 ];
 
 class _FakeChannel extends ReclaimChannel {
-  final List<(String, String?)> switched = [];
+  final List<(String, String?, String?)> switched = [];
 
   @override
   Future<List<Map<String, dynamic>>> getInputs() async => _platformInputs;
 
   @override
-  Future<String?> switchInput(String id, {String? method}) async {
-    switched.add((id, method));
+  Future<String?> switchInput(String id, {String? method, String? name}) async {
+    switched.add((id, method, name));
     return 'amazon_player';
   }
+}
+
+/// The string array [name] in ReclaimInputs.java.
+List<String> _javaStrategies(String name) {
+  final source = File('android/app/src/main/java/com/leanbitlab/ltvL/reclaim/ReclaimInputs.java').readAsStringSync();
+  final array = RegExp('String\\[\\] $name = \\{([^}]*)\\}').firstMatch(source)!;
+  return [for (final m in RegExp(r'"([^"]+)"').allMatches(array[1]!)) m[1]!];
 }
 
 void main() {
@@ -53,6 +63,36 @@ void main() {
   test('inputEntries leaves out inputs hidden here or in the TV settings', () {
     final entries = inputEntries(inputs, hidden: {_hdmi2});
     expect(entries.map((e) => e.input.id), [_hdmi1, _hdmi10]);
+  });
+
+  group('switching strategies', () {
+    test('auto tries the Fire OS player, tunenow and the standard intent, then the built-in player', () {
+      expect(ReclaimSettings.inputSwitchAutoChain, ['amazon_player', 'tunenow', 'passthrough', 'tvview']);
+      expect(ReclaimSettings.inputSwitchMethods.first, 'auto');
+      expect(ReclaimSettings.inputSwitchMethods, containsAll(ReclaimSettings.inputSwitchAutoChain));
+    });
+
+    test('match ReclaimInputs.java', () {
+      expect(_javaStrategies('AUTO_CHAIN'), ReclaimSettings.inputSwitchAutoChain);
+      expect(['auto', ..._javaStrategies('STRATEGIES')], ReclaimSettings.inputSwitchMethods);
+    });
+
+    test('the built-in player can be forced', () async {
+      SharedPreferences.setMockInitialValues({ReclaimSettings.inputSwitchMethodKey: 'tvview'});
+      final settings = ReclaimSettings(await SharedPreferences.getInstance(), isFireOs: true);
+      expect(settings.inputSwitchMethod, 'tvview');
+      await settings.setInputSwitchMethod('auto');
+      expect(settings.inputSwitchMethod, 'auto');
+    });
+
+    test('every method has a label, and auto describes its order', () {
+      for (final method in ReclaimSettings.inputSwitchMethods.skip(1)) {
+        expect(inputSwitchMethodLabel(method), isNot('Automatic'), reason: method);
+      }
+      expect(inputSwitchMethodLabel('tvview'), 'Built-in player');
+      expect(inputSwitchMethodDescription('auto'),
+          'Fire OS input player → tvinput://tunenow → Standard intent → Built-in player');
+    });
   });
 
   group('ReclaimSettings inputs', () {
@@ -85,23 +125,23 @@ void main() {
     });
   });
 
-  test('ReclaimChannel.switchInput sends id and method and returns the strategy', () async {
+  test('ReclaimChannel.switchInput sends id, method and name and returns the strategy', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     MethodCall? call;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('dev.nirb.reclaim/method'), (c) async {
       call = c;
-      return {'ok': true, 'strategy': 'tunenow'};
+      return {'ok': true, 'strategy': 'tvview'};
     });
     addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('dev.nirb.reclaim/method'), null));
 
-    expect(await ReclaimChannel.instance.switchInput(_hdmi1, method: 'auto'), 'tunenow');
+    expect(await ReclaimChannel.instance.switchInput(_hdmi1, method: 'auto', name: 'Cable box'), 'tvview');
     expect(call!.method, 'switchInput');
-    expect(call!.arguments, {'id': _hdmi1, 'method': 'auto'});
+    expect(call!.arguments, {'id': _hdmi1, 'method': 'auto', 'name': 'Cable box'});
   });
 
-  testWidgets('inputs row switches with the saved method', (tester) async {
+  testWidgets('inputs row switches with the saved method and the card name', (tester) async {
     SharedPreferences.setMockInitialValues({
       ReclaimSettings.inputsRowKey: true,
       ReclaimSettings.inputSwitchMethodKey: 'tunenow',
@@ -134,7 +174,7 @@ void main() {
 
     await tester.tap(find.text('Console'));
     await tester.pump();
-    expect(channel.switched, [(_hdmi2, 'tunenow')]);
+    expect(channel.switched, [(_hdmi2, 'tunenow', 'Console')]);
   });
 
   testWidgets('no inputs row without inputs', (tester) async {

@@ -46,9 +46,14 @@ import java.util.Map;
  * <li>{@code amazon_player}: Fire OS's input player, explicit component, passthrough URI as data</li>
  * <li>{@code tunenow}: VIEW {@code tvinput://tunenow?inputId=<id>&input_id=<id>}</li>
  * <li>{@code passthrough}: the standard VIEW of the passthrough channel URI</li>
+ * <li>{@code tvview}: the launcher's own full-screen TvView ({@link ReclaimInputActivity})</li>
  * </ol>
  * A strategy fails over to the next on ActivityNotFoundException or SecurityException. A started
- * activity counts as success: whether it really tuned can only be seen on the TV.
+ * activity counts as success: whether it really tuned can only be seen on the TV. On Fire TV Edition
+ * TVs the first two need com.amazon.tv.permission.TUNE_INPUT (Amazon apps only) and the third has
+ * no handler, so it's the TvView that shows the input there.
+ *
+ * The strategy names and the auto order are mirrored in lib/reclaim/reclaim_settings.dart.
  */
 public final class ReclaimInputs {
     static final String TAG = "ReclaimInputs";
@@ -58,10 +63,10 @@ public final class ReclaimInputs {
             "com.amazon.tv.inputpreference.player.PassthroughPlayerActivity");
 
     static final String AUTO = "auto";
-    static final String[] AUTO_CHAIN = {"amazon_player", "tunenow", "passthrough"};
+    static final String[] AUTO_CHAIN = {"amazon_player", "tunenow", "passthrough", "tvview"};
     /** Every strategy that can be forced in settings. */
     static final String[] STRATEGIES = {
-            "amazon_player", "tunenow", "tunenow_inputId", "tunenow_input_id", "passthrough"};
+            "amazon_player", "tunenow", "tunenow_inputId", "tunenow_input_id", "passthrough", "tvview"};
 
     /** The Dart side's preference, read when the caller doesn't pass a method (upstream's panel). */
     private static final String PREFS = "FlutterSharedPreferences";
@@ -103,25 +108,26 @@ public final class ReclaimInputs {
 
     /** Switches with the method saved in settings; used by upstream's inputs panel too. */
     public static boolean launch(Context context, String inputId) {
-        return Boolean.TRUE.equals(switchTo(context, inputId, null).get("ok"));
+        return Boolean.TRUE.equals(switchTo(context, inputId, null, null).get("ok"));
     }
 
     /**
      * Switches to {@code inputId} with {@code method} ("auto" or one of {@link #STRATEGIES}; null
-     * reads the saved setting). Returns {ok, strategy}.
+     * reads the saved setting). {@code name} is what the launcher calls the input, for the TvView's
+     * messages (null uses the system label). Returns {ok, strategy}.
      */
-    static Map<String, Object> switchTo(Context context, String inputId, String method) {
+    static Map<String, Object> switchTo(Context context, String inputId, String method, String name) {
         if (method == null || method.isEmpty()) {
             method = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(METHOD_PREF, AUTO);
         }
-        String[] chain = AUTO.equals(method) ? AUTO_CHAIN : new String[] {method};
+        String[] chain = chainFor(method);
         Map<String, Object> result = new HashMap<>();
         result.put("ok", false);
         result.put("strategy", "");
         if (inputId == null || inputId.isEmpty()) return result;
 
         for (String strategy : chain) {
-            Intent intent = intentFor(strategy, inputId);
+            Intent intent = intentFor(context, strategy, inputId, name);
             if (intent == null) {
                 Log.w(TAG, "unknown strategy " + strategy);
                 continue;
@@ -142,7 +148,12 @@ public final class ReclaimInputs {
         return result;
     }
 
-    static Intent intentFor(String strategy, String inputId) {
+    /** The strategies {@code method} tries, in order. */
+    static String[] chainFor(String method) {
+        return AUTO.equals(method) ? AUTO_CHAIN : new String[] {method};
+    }
+
+    static Intent intentFor(Context context, String strategy, String inputId, String name) {
         Uri passthrough = TvContract.buildChannelUriForPassthroughInput(inputId);
         String id = Uri.encode(inputId);
         switch (strategy) {
@@ -156,6 +167,10 @@ public final class ReclaimInputs {
                 return new Intent(Intent.ACTION_VIEW, Uri.parse("tvinput://tunenow?input_id=" + id));
             case "passthrough":
                 return new Intent(Intent.ACTION_VIEW, passthrough);
+            case "tvview":
+                return new Intent(context, ReclaimInputActivity.class)
+                        .putExtra(ReclaimInputActivity.EXTRA_INPUT_ID, inputId)
+                        .putExtra(ReclaimInputActivity.EXTRA_NAME, name);
             default:
                 return null;
         }

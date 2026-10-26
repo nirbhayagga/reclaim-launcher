@@ -93,6 +93,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Reclaim: full-screen TvView of an HDMI input, the last input switching fallback -->
+        <activity
+            android:name=".reclaim.ReclaimInputActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|smallestScreenSize|screenLayout|density|uiMode"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
         <service
             android:name=".ClockScreensaverService"
             android:exported="true"

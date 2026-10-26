@@ -120,7 +120,8 @@ public final class ReclaimPlugin implements FlutterPlugin, ActivityAware, Method
                 case "openSettingsShortcut" -> result.success(ReclaimShortcuts.open(context(), call.arguments()));
                 case "getInputs" -> result.success(ReclaimInputs.list(context()));
                 case "switchInput" -> result.success(
-                        ReclaimInputs.switchTo(context(), call.argument("id"), call.argument("method")));
+                        ReclaimInputs.switchTo(context(), call.argument("id"), call.argument("method"),
+                                call.argument("name")));
                 default -> result.notImplemented();
             }
         } catch (Exception e) {
