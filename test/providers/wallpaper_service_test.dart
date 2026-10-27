@@ -40,6 +40,7 @@ void main() {
       when(fLauncherChannel.checkForGetContentAvailability()).thenAnswer((_) => Future.value(false));
       final settingsService = MockSettingsService();
       when(settingsService.timeBasedWallpaperEnabled).thenReturn(false);
+      when(settingsService.gradientUuid).thenReturn(null);
       final wallpaperService = WallpaperService(fLauncherChannel, settingsService);
       await untilCalled(pathProviderPlatform.getApplicationDocumentsPath());
 
@@ -52,6 +53,7 @@ void main() {
     final fLauncherChannel = MockFLauncherChannel();
     final settingsService = MockSettingsService();
       when(settingsService.timeBasedWallpaperEnabled).thenReturn(false);
+      when(settingsService.gradientUuid).thenReturn(null);
     final wallpaperService = WallpaperService(fLauncherChannel, settingsService);
 
     await untilCalled(pathProviderPlatform.getApplicationDocumentsPath());
@@ -66,6 +68,7 @@ void main() {
       final fLauncherChannel = MockFLauncherChannel();
       final settingsService = MockSettingsService();
       when(settingsService.timeBasedWallpaperEnabled).thenReturn(false);
+      when(settingsService.gradientUuid).thenReturn(null);
       final wallpaperService = WallpaperService(fLauncherChannel, settingsService);
       when(settingsService.gradientUuid).thenReturn(null);
 
@@ -79,6 +82,7 @@ void main() {
       final fLauncherChannel = MockFLauncherChannel();
       final settingsService = MockSettingsService();
       when(settingsService.timeBasedWallpaperEnabled).thenReturn(false);
+      when(settingsService.gradientUuid).thenReturn(null);
       final wallpaperService = WallpaperService(fLauncherChannel, settingsService);
       when(settingsService.gradientUuid).thenReturn(FLauncherGradients.grassShampoo.uuid);
       await untilCalled(pathProviderPlatform.getApplicationDocumentsPath());

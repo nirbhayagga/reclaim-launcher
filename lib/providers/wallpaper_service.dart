@@ -60,6 +60,7 @@ class WallpaperService extends ChangeNotifier {
   late final Future<void> _ready;
 
   bool _lastTimeBasedEnabled = false;
+  String? _lastGradientUuid;
 
   void _onSettingsChanged() {
     final enabled = _settingsService.timeBasedWallpaperEnabled;
@@ -67,6 +68,12 @@ class WallpaperService extends ChangeNotifier {
       _lastTimeBasedEnabled = enabled;
       _updateTimerState();
       _updateWallpaper();
+    }
+    // Reclaim fork: a gradient set behind our back (a provision.json import) shows right away.
+    final gradientUuid = _settingsService.gradientUuid;
+    if (gradientUuid != _lastGradientUuid) {
+      _lastGradientUuid = gradientUuid;
+      notifyListeners();
     }
   }
 
@@ -84,6 +91,7 @@ class WallpaperService extends ChangeNotifier {
     _wallpaperNightFile = File("${directory.path}/wallpaper_night");
 
     _lastTimeBasedEnabled = _settingsService.timeBasedWallpaperEnabled;
+    _lastGradientUuid = _settingsService.gradientUuid;
     await _updateWallpaper();
     _updateTimerState();
   }
