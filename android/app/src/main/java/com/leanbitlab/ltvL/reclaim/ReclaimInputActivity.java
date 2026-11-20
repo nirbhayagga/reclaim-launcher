@@ -22,6 +22,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
@@ -53,8 +56,14 @@ import android.widget.TextView;
  * The screen stays on while video is showing, so the screensaver and sleep timer still work when a
  * port has nothing on it. It is singleTop: a second press of an input card re-tunes this instance
  * instead of stacking another player. Events are logged with tag ReclaimInputs.
+ *
+ * Sound: a hardware input's sound stays silent until the app sets the session's volume, so the
+ * player takes audio focus while it's in front and sets the volume from it, as Android's Live
+ * Channels app does: full with focus, ducked while another app briefly talks, silent while another
+ * app holds focus.
  */
-public final class ReclaimInputActivity extends Activity {
+public final class ReclaimInputActivity extends Activity
+        implements AudioManager.OnAudioFocusChangeListener {
     static final String EXTRA_INPUT_ID = "dev.nirb.reclaim.extra.INPUT_ID";
     static final String EXTRA_NAME = "dev.nirb.reclaim.extra.INPUT_NAME";
 
@@ -71,6 +80,10 @@ public final class ReclaimInputActivity extends Activity {
     private static final String BACK_TO_DEVICE_PREF = "flutter.reclaim_back_to_device";
     private static final long HOLD_MS = 700;
 
+    static final float VOLUME_FULL = 1f;
+    static final float VOLUME_DUCKED = 0.3f;
+    static final float VOLUME_SILENT = 0f;
+
     private String inputId;
     private String name;
     private TvView tvView;
@@ -80,6 +93,8 @@ public final class ReclaimInputActivity extends Activity {
     private boolean backToDevice;
     private long backDownAt;
     private boolean backHeld;
+    private AudioManager audioManager;
+    private AudioFocusRequest focusRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +140,7 @@ public final class ReclaimInputActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        requestAudioFocus();
         tune();
     }
 
@@ -159,8 +175,88 @@ public final class ReclaimInputActivity extends Activity {
     protected void onStop() {
         // Releases the input session; onStart tunes again if the player comes back.
         if (tvView != null) tvView.reset();
+        abandonAudioFocus();
         keepScreenOn(false);
         super.onStop();
+    }
+
+    /**
+     * Takes audio focus and turns the input's sound on. The TvView keeps the volume and applies it to
+     * each session it opens, so it survives re-tuning. When focus is refused (a call, say) the sound
+     * still comes on: a silent console is worse than one talking over something.
+     */
+    private void requestAudioFocus() {
+        if (audioManager == null) audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        int result = AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+        if (audioManager != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    if (focusRequest == null) {
+                        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                                .setAudioAttributes(new AudioAttributes.Builder()
+                                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                                        .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                                        .build())
+                                .setOnAudioFocusChangeListener(this)
+                                .build();
+                    }
+                    result = audioManager.requestAudioFocus(focusRequest);
+                } else {
+                    result = legacyRequestFocus();
+                }
+            } catch (RuntimeException e) {
+                Log.w(ReclaimInputs.TAG, "tvview could not take audio focus: " + e);
+            }
+        }
+        if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            Log.w(ReclaimInputs.TAG, "tvview audio focus not granted (" + result + "), sound on anyway");
+        }
+        setVolume(VOLUME_FULL);
+    }
+
+    private void abandonAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (focusRequest != null) audioManager.abandonAudioFocusRequest(focusRequest);
+            } else {
+                legacyAbandonFocus();
+            }
+        } catch (RuntimeException e) {
+            Log.w(ReclaimInputs.TAG, "tvview could not release audio focus: " + e);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private int legacyRequestFocus() {
+        return audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void legacyAbandonFocus() {
+        audioManager.abandonAudioFocus(this);
+    }
+
+    @Override
+    public void onAudioFocusChange(int focusChange) {
+        Log.i(ReclaimInputs.TAG, "tvview audio focus change " + focusChange);
+        setVolume(volumeFor(focusChange));
+    }
+
+    /** The input's volume for an audio focus change. */
+    static float volumeFor(int focusChange) {
+        switch (focusChange) {
+            case AudioManager.AUDIOFOCUS_GAIN:
+                return VOLUME_FULL;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+                return VOLUME_DUCKED;
+            default:
+                return VOLUME_SILENT;
+        }
+    }
+
+    private void setVolume(float volume) {
+        if (tvView != null) tvView.setStreamVolume(volume);
     }
 
     /** Keeps the screen awake only while the input shows a picture. */
