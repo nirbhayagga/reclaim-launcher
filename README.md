@@ -12,7 +12,7 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 - Flutter 3.24.5, min SDK 21
 - License: GPL-3.0-or-later, same as upstream (see [LICENSE](LICENSE)). Upstream copyright notices are kept in every file.
 
-### Install
+## Install
 
 1. Download `ReclaimLauncher-armeabi-v7a-release.apk` from the [latest release](https://github.com/nirbhayagga/reclaim-launcher/releases/latest). Fire TV Edition TVs and most Fire TV sticks run 32-bit Fire OS even on 64-bit chips; `arm64-v8a` is for 64-bit Android TV devices (`adb shell getprop ro.product.cpu.abi` tells which).
 2. Install it over ADB (`adb install -r ReclaimLauncher-armeabi-v7a-release.apk`) or with the Downloader app.
@@ -21,7 +21,7 @@ It is a thin fork of [LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher
 
 Updates install over the previous version and keep its settings, as long as both were signed with the project's release key (every GitHub release is).
 
-### Fire OS additions
+## Fire OS additions
 
 - **Built-in file browser.** Fire OS has no app for `ACTION_GET_CONTENT`, so upstream's wallpaper and banner pickers fail there. Both now open a D-pad file browser of `/sdcard` (and USB drives) that starts in `/sdcard/ReclaimLauncher/` when it exists. Back goes up a folder. It asks for storage access the first time; setup scripts can grant it ahead of time with `adb shell pm grant dev.nirb.reclaim.launcher android.permission.READ_EXTERNAL_STORAGE`. Custom banners are stored downscaled to 640x360.
 - **Home button.** Pressing Home on the home screen closes any open panel, scrolls every row back to the start and focuses the first card. Pressing Home in another app returns to the launcher as you left it.
@@ -40,14 +40,14 @@ Updates install over the previous version and keep its settings, as long as both
 
   A strategy that throws `ActivityNotFoundException` or `SecurityException` falls through to the next. On Fire TV Edition TVs (Fire OS 6) the first two need `com.amazon.tv.permission.TUNE_INPUT`, which only Amazon apps hold, and nothing handles the third, so the built-in player is what shows the input there. `adb logcat -s ReclaimInputs` shows which strategy started and what the player's input reported; if the wrong one "works" on your TV, pick one under Switching method (`tunenow_inputId` and `tunenow_input_id` are single-parameter variants of `tunenow`). Upstream's inputs panel in the status bar uses the same chain.
 
-### Screenshots
+## Screenshots
 
 | | |
 |---|---|
 | ![The Inputs and System settings rows, with empty HDMI ports dimmed](docs/inputs.png) | ![The HDMI player with nothing plugged in](docs/hdmi-no-signal.png) |
 | ![Settings > Fire TV & Reclaim](docs/settings.png) | ![The Diagnostics page](docs/diagnostics.png) |
 
-### provision.json
+## provision.json
 
 Setup scripts can preconfigure a TV by putting a `provision.json` (with any images it names next to it) in one of two places:
 
@@ -105,7 +105,7 @@ The fork's own settings, usable in `settings`:
 | `reclaim_back_to_device` | bool | false | in the built-in player, a short Back goes to the input (an HDMI-CEC device's menus) and holding Back returns home |
 | `reclaim_amazon_hidden_seen` | string list | | packages already hidden once, Amazon's and the launcher's own (not hidden again) |
 
-### Memory
+## Memory
 
 Fire TV Edition TVs have 1.5 GB of RAM shared with the TV itself, and Fire OS kills background apps early. The fork keeps the launcher small:
 
@@ -114,7 +114,7 @@ Fire TV Edition TVs have 1.5 GB of RAM shared with the TV itself, and Fire OS ki
 - The image cache is 20 MiB / 60 images instead of 35 MiB / 80: the wallpaper (7.9 MiB at 1080p) plus about 13 to 50 app banners. Images on screen are not affected.
 - Install the per-ABI APK, not a universal one. Fire TV Edition TVs and most Fire TV sticks run 32-bit Android even on 64-bit chips, so they want **`ReclaimLauncher-armeabi-v7a-release.apk`**. Check with `adb shell getprop ro.product.cpu.abi`.
 
-### Builds and signing
+## Builds and signing
 
 GitHub Actions (`.github/workflows/build.yml`) runs analyze and tests, then builds per-ABI release APKs (`armeabi-v7a` for Fire TV, `arm64-v8a` for other 64-bit TVs) on every push and pull request. The APKs are kept as the `reclaim-launcher-apks` artifact only for tags and manual runs (Actions > Build > Run workflow), to save storage. Pushing a `v*` tag matching `version` in `pubspec.yaml` publishes them as a GitHub release, with the tag's section of [CHANGELOG.md](CHANGELOG.md) as its notes. No universal APK is built: it would carry both ABIs' native code.
 

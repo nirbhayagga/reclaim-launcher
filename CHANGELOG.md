@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-21)
 
 First release of Reclaim Launcher, a fork of LTvLauncher for Fire TV Edition TVs and Fire TV sticks.
 
