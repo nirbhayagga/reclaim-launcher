@@ -123,14 +123,16 @@ jobs:
         if: always()
         run: rm -f android/reclaim-release.jks
 
+      # keytool (from the JDK) reads the APK's v1 signature, which minSdk 21 keeps, so this doesn't
+      # depend on which Android build-tools the runner has. The runner's newest apksigner printed
+      # nothing here. No certificate, or more than one, fails too.
       - name: Check the APKs are signed with the release certificate
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          want=$(echo "$RELEASE_CERT_SHA256" | tr -d ':')
           for apk in dist/*.apk; do
-            got=$("$apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'a-f' 'A-F')
-            want=$(echo "$RELEASE_CERT_SHA256" | tr -d ':')
-            [ "$got" = "$want" ] || { echo "::error::$apk is signed with $got, not the release certificate $want"; exit 1; }
+            got=$(keytool -printcert -jarfile "$apk" | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d ':' | sort -u)
+            [ "$got" = "$want" ] || { echo "::error::$apk is signed with '${got:-no certificate}', not the release certificate $want"; exit 1; }
             echo "$apk: release certificate"
           done
 
